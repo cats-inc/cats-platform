@@ -83,6 +83,7 @@ function resolveNoLanCandidateReason(input: {
 
 export function buildMobilePairingReadiness(input: {
   enabled: boolean;
+  bundleAvailable: boolean;
   host: string;
   port: number;
   networkInterfaces?: NetworkInterfacesLike;
@@ -96,7 +97,10 @@ export function buildMobilePairingReadiness(input: {
   });
   const selectedLanUrl = ingress.urls.lanUrls[0] ?? null;
   const selectedLanIp = firstUrlHost(selectedLanUrl);
-  const expoGoUrl = toExpoGoUrl(selectedLanUrl);
+  const expoGoUrl = input.enabled ? toExpoGoUrl(selectedLanUrl) : null;
+  const pairingUrlStatus = expoGoUrl
+    ? input.bundleAvailable ? 'ready' : 'bundle_unavailable'
+    : 'phase1_pending';
   const noLanCandidateReason = resolveNoLanCandidateReason({
     enabled: input.enabled,
     mode: ingress.binding.mode,
@@ -118,7 +122,7 @@ export function buildMobilePairingReadiness(input: {
     bindOverrideEnv: ingress.binding.mode === 'loopback'
       ? MOBILE_PAIRING_BIND_OVERRIDE_ENV
       : null,
-    pairingUrlStatus: input.enabled && expoGoUrl ? 'ready' : 'phase1_pending',
-    pairingUrl: input.enabled ? expoGoUrl : null,
+    pairingUrlStatus,
+    pairingUrl: pairingUrlStatus === 'ready' ? expoGoUrl : null,
   };
 }

@@ -931,6 +931,8 @@ export const messageKeys = {
   settingsDesktopMobilePairingStatusLoopbackOnly: 'settings.desktop.mobilePairingStatusLoopbackOnly',
   settingsDesktopMobilePairingStatusNoLanAddress: 'settings.desktop.mobilePairingStatusNoLanAddress',
   settingsDesktopMobilePairingStatusReady: 'settings.desktop.mobilePairingStatusReady',
+  settingsDesktopMobilePairingStatusBundleUnavailable: 'settings.desktop.mobilePairingStatusBundleUnavailable',
+  settingsDesktopMobilePairingBundleUnavailableNote: 'settings.desktop.mobilePairingBundleUnavailableNote',
   settingsDesktopMobilePairingStatusValidationPending:
     'settings.desktop.mobilePairingStatusValidationPending',
   settingsDesktopMobilePairingEnableLabel: 'settings.desktop.mobilePairingEnableLabel',

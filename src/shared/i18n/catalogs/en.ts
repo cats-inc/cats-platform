@@ -952,6 +952,8 @@ export const enCatalog: MessageCatalog = {
   'settings.desktop.mobilePairingStatusLoopbackOnly': 'Loopback only',
   'settings.desktop.mobilePairingStatusNoLanAddress': 'No LAN address',
   'settings.desktop.mobilePairingStatusReady': 'Ready',
+  'settings.desktop.mobilePairingStatusBundleUnavailable': 'Mobile bundle unavailable',
+  'settings.desktop.mobilePairingBundleUnavailableNote': 'This Cats installation is missing the mobile files required by Expo Go.',
   'settings.desktop.mobilePairingStatusValidationPending':
     'Manifest validation pending',
   'settings.desktop.mobilePairingEnableLabel': 'Enable mobile pairing',

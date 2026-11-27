@@ -125,6 +125,32 @@ test('mobile pairing routes are hidden when the feature flag is off', async () =
   });
 });
 
+test('release verification requires metadata and each referenced mobile file', async () => {
+  const { verifyMobileBuild } = await import('../scripts/check-mobile-build.mjs');
+  const root = await mkdtemp(path.join(tmpdir(), 'cats-mobile-build-check-'));
+  try {
+    const ios = '_expo/static/js/ios/entry.hbc';
+    const android = '_expo/static/js/android/entry.hbc';
+    const asset = 'assets/icon';
+    const metadata = {
+      fileMetadata: { ios: { bundle: ios, assets: [{ path: 'assets\\icon' }] }, android: { bundle: android, assets: [] } },
+    };
+    await writeFile(path.join(root, 'metadata.json'), JSON.stringify(metadata));
+    await mkdir(path.dirname(path.join(root, ios)), { recursive: true });
+    await writeFile(path.join(root, ios), 'ios');
+    await mkdir(path.dirname(path.join(root, asset)), { recursive: true });
+    await writeFile(path.join(root, asset), 'asset');
+    await assert.rejects(verifyMobileBuild(root), { code: 'ENOENT' });
+    await mkdir(path.dirname(path.join(root, android)), { recursive: true });
+    await writeFile(path.join(root, android), 'android');
+    assert.equal(await verifyMobileBuild(root), 3);
+    await rm(path.join(root, asset));
+    await assert.rejects(verifyMobileBuild(root), { code: 'ENOENT' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('mobile manifest diagnostics echo Expo headers and request-host asset URLs', async () => {
   await withServer({}, async (baseUrl, { mobileBundleRoot }) => {
     await seedMobileBundle(mobileBundleRoot);

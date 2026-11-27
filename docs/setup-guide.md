@@ -359,8 +359,9 @@ Current implementation status:
   `/api/mobile/*` bundle-serving routes.
 - the card shows the LAN-facing diagnostic manifest URL when a LAN candidate is
   available.
-- the card renders an Expo Go QR (`exp://<LAN-IP>:8181`) when a LAN candidate
-  is available.
+- The card renders an Expo Go QR (`exp://<LAN-IP>:8181`) when a LAN address
+  and both platform bundles are available. If the bundles are missing, it
+  explains that this installation cannot supply the mobile files.
 - Expo Go requests the desktop root manifest, downloads the bundled Cats Mobile
   export from `/api/mobile/bundle/*`, and receives the desktop LAN base URL in
   the manifest so Cats Mobile can connect without manual URL entry.

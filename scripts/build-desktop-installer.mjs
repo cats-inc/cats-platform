@@ -39,7 +39,7 @@ Options:
                                          Override the configured installer formats.
   --sidecar-layout <split|bundle>         Choose loose-file or bundled sidecars for both app/runtime.
   --apps-lock <path>                      Bundle the exact ID/version/SHA-256 selection in this lock.
-  --skip-mobile                           Skip the mobile bundle (\`expo export\`). Also honored via
+  --skip-mobile                           For local installers, skip the mobile bundle (\`expo export\`). Also honored via
                                           CATS_SKIP_MOBILE=1 in the environment or .env.
   --release                               Build an official release package: embed the release
                                           descriptor, require platform signing credentials (plus
@@ -854,6 +854,10 @@ async function main() {
   if (parsed.help) {
     printHelp();
     return;
+  }
+
+  if (parsed.publish !== 'never' && parsed.skipMobile) {
+    throw new Error('Published Desktop installers require the iOS and Android mobile bundles.');
   }
 
   const resolvedTarget = resolveBuilderTarget(parsed.target);

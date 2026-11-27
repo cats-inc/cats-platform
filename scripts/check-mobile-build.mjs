@@ -1,59 +1,48 @@
 #!/usr/bin/env node
 
-import { readdir, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const mobileBuildRoot = resolve(projectRoot, 'build', 'mobile');
+const scriptPath = fileURLToPath(import.meta.url);
+const mobileBuildRoot = resolve(dirname(scriptPath), '..', 'build', 'mobile');
 
-async function collectFiles(root, relativePrefix = '') {
-  const entries = await readdir(root, { withFileTypes: true });
-  const files = [];
+async function verifyExportFile(root, file) {
+  if (typeof file !== 'string' || file.split('/').some((part) => !part || part === '.' || part === '..')
+      || /[:\0]/u.test(file)) {
+    throw new Error(`Invalid Expo export path: ${file}`);
+  }
+  const stats = await stat(resolve(root, file));
+  if (!stats.isFile() || stats.size === 0) {
+    throw new Error(`Expo export path is not a nonempty file: ${file}`);
+  }
+}
 
-  for (const entry of entries) {
-    const relativePath = relativePrefix ? `${relativePrefix}/${entry.name}` : entry.name;
-    const absolutePath = resolve(root, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...await collectFiles(absolutePath, relativePath));
-      continue;
+export async function verifyMobileBuild(root = mobileBuildRoot) {
+  const metadata = JSON.parse(await readFile(resolve(root, 'metadata.json'), 'utf8'));
+  const files = new Set();
+  for (const platform of ['ios', 'android']) {
+    const output = metadata?.fileMetadata?.[platform];
+    const bundle = typeof output?.bundle === 'string' ? output.bundle.replaceAll('\\', '/') : '';
+    if (!bundle.startsWith(`_expo/static/js/${platform}/`)
+        || !/\.(js|hbc)$/u.test(bundle)
+        || !Array.isArray(output.assets)) {
+      throw new Error(`Missing or invalid Expo export metadata for ${platform}: ${root}`);
     }
-    if (entry.isFile()) {
-      files.push(relativePath);
+    files.add(bundle);
+    for (const asset of output.assets) {
+      files.add(typeof asset?.path === 'string' ? asset.path.replaceAll('\\', '/') : null);
     }
   }
-
-  return files;
+  await Promise.all([...files].map((file) => verifyExportFile(root, file)));
+  return files.size;
 }
 
-let rootStats;
-try {
-  rootStats = await stat(mobileBuildRoot);
-} catch (error) {
-  throw new Error(`Mobile build output is missing at ${mobileBuildRoot}. Run npm run build:mobile first.`, {
-    cause: error,
-  });
+if (resolve(process.argv[1] ?? '') === scriptPath) {
+  if (process.argv.includes('--help')) {
+    console.log('Usage: node scripts/check-mobile-build.mjs (verifies the iOS and Android files in build/mobile)');
+  } else {
+    verifyMobileBuild().then((count) => console.log(`Mobile build output verified (${count} bundle and asset files).`))
+      .catch((error) => { console.error(error); process.exitCode = 1; });
+  }
 }
-
-if (!rootStats.isDirectory()) {
-  throw new Error(`Mobile build output is not a directory: ${mobileBuildRoot}`);
-}
-
-const files = await collectFiles(mobileBuildRoot);
-if (files.length === 0) {
-  throw new Error(`Mobile build output is empty: ${mobileBuildRoot}`);
-}
-
-const hasMetadata = files.some((file) => file === 'metadata.json');
-const hasStaticBundle = files.some((file) =>
-  /^_expo\/static\/js\/[^/]+\/.+\.(?:js|hbc)$/u.test(file));
-
-if (!hasMetadata) {
-  throw new Error('Mobile build output is missing metadata.json.');
-}
-
-if (!hasStaticBundle) {
-  throw new Error('Mobile build output is missing an Expo static bundle under _expo/static/js/.');
-}
-
-console.log(`Mobile build output verified (${files.length} files).`);

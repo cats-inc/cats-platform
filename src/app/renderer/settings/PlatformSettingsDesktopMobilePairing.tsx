@@ -57,6 +57,9 @@ function resolveMobilePairingStatus(
   ) {
     return { tone: 'warm', label: t('settingsDesktopMobilePairingStatusNoLanAddress') };
   }
+  if (mobilePairing.pairingUrlStatus === 'bundle_unavailable') {
+    return { tone: 'warm', label: t('settingsDesktopMobilePairingStatusBundleUnavailable') };
+  }
   if (mobilePairing.pairingUrlStatus === 'ready') {
     return { tone: 'ready', label: t('settingsDesktopMobilePairingStatusReady') };
   }
@@ -282,7 +285,9 @@ export function PlatformSettingsDesktopMobilePairing({
                 <code className="settingsMobilePairingQrUrl">{mobilePairing.pairingUrl}</code>
               </div>
             ) : (
-              <span>{t('settingsDesktopMobilePairingNoPairingUrlStatus')}</span>
+              <span>{t(mobilePairing.pairingUrlStatus === 'bundle_unavailable'
+                ? 'settingsDesktopMobilePairingBundleUnavailableNote'
+                : 'settingsDesktopMobilePairingNoPairingUrlStatus')}</span>
             )}
           </div>
         </div>

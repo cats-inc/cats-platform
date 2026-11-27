@@ -937,6 +937,8 @@ export const zhTWCatalog: MessageCatalog = {
   'settings.desktop.mobilePairingStatusLoopbackOnly': '僅回送位址',
   'settings.desktop.mobilePairingStatusNoLanAddress': '缺少 LAN 位址',
   'settings.desktop.mobilePairingStatusReady': '就緒',
+  'settings.desktop.mobilePairingStatusBundleUnavailable': '缺少手機套件',
+  'settings.desktop.mobilePairingBundleUnavailableNote': '此 Cats 安裝缺少 Expo Go 需要的手機版檔案。',
   'settings.desktop.mobilePairingStatusValidationPending': '等待資訊清單驗證',
   'settings.desktop.mobilePairingEnableLabel': '啟用手機配對',
   'settings.desktop.mobilePairingEnableDescription':

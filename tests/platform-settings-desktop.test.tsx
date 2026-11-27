@@ -222,6 +222,31 @@ test('Settings > Desktop shows loopback-only mobile pairing recovery', () => {
   assert.doesNotMatch(markup, /Diagnostic manifest/u);
 });
 
+test('Settings > Desktop explains a missing Expo bundle without rendering a QR', () => {
+  const markup = renderToStaticMarkup(
+    <StaticRouter location="/settings/desktop">
+      <PlatformSettingsDesktop
+        payload={createPayload({
+          mobilePairing: createMobilePairing({
+            enabled: true,
+            bindHost: '0.0.0.0',
+            bindReachability: 'all_interfaces',
+            canReachFromLan: true,
+            selectedLanIp: '192.168.1.25',
+            noLanCandidateReason: null,
+            pairingUrlStatus: 'bundle_unavailable',
+          }),
+        })}
+        onPayloadUpdate={() => {}}
+      />
+    </StaticRouter>,
+  );
+
+  assert.match(markup, /Mobile bundle unavailable/u);
+  assert.match(markup, /missing the mobile files required by Expo Go/u);
+  assert.doesNotMatch(markup, /Mobile pairing QR code|Expo Go URL/u);
+});
+
 test('Settings > Desktop shows diagnostic manifest when LAN-ready', () => {
   const markup = renderToStaticMarkup(
     <StaticRouter location="/settings/desktop">

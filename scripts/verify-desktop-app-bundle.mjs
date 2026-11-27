@@ -98,14 +98,19 @@ async function findResources(directory, depth = 0) {
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
-    console.log('Usage: verify-desktop-app-bundle.mjs (--release-root <directory> | --resources <directory>) --expect-lock <lock> [--receipt <json-file>]');
+    console.log('Usage: verify-desktop-app-bundle.mjs (--release-root <directory> | --resources <directory>) --expect-lock <lock> [--require-mobile] [--receipt <json-file>]');
     return;
   }
   const options = {};
-  for (let index = 0; index < args.length; index += 2) {
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === '--require-mobile') {
+      options['--require-mobile'] = true;
+      continue;
+    }
     if (!['--resources', '--release-root', '--expect-lock', '--receipt'].includes(args[index])
       || !args[index + 1] || args[index + 1].startsWith('--')) throw new Error('Invalid verifier arguments. Use --help.');
     options[args[index]] = path.resolve(args[index + 1]);
+    index += 1;
   }
   assert.ok(options['--expect-lock'], '--expect-lock is required');
   assert.ok(Boolean(options['--resources']) !== Boolean(options['--release-root']), 'Select resources or release-root');
@@ -117,7 +122,9 @@ async function main() {
     result.licenses = await verifyDesktopLicenses(resources);
     result.windowsVoiceHelper = await verifyWindowsVoiceHelperArch(resources);
     result.windowsDesktopControlHelper = await verifyWindowsDesktopControlHelperArch(resources);
-    result.startup = await verifyPackagedPlatformStartup(resources);
+    result.startup = await verifyPackagedPlatformStartup(resources, {
+      requireMobile: options['--require-mobile'] === true,
+    });
     if (result.receipt) {
       result.receipt.platformStartup = result.startup.platformStartup;
       result.receipt.runtimeStartup = result.startup.runtimeStartup;

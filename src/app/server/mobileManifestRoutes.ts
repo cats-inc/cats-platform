@@ -1,8 +1,16 @@
-import { basename, extname, resolve, sep } from 'node:path';
-import { readFile, stat } from 'node:fs/promises';
+import { basename } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
 import type { AppConfig } from '../../config.js';
+import {
+  fileExists,
+  MOBILE_PLATFORMS,
+  type MobileExportFiles,
+  readMobileExportFiles,
+  type MobilePlatform,
+  type MobilePlatformFiles,
+} from '../../platform/mobile/exportFiles.js';
 import type { RouteContext } from '../../shared/http.js';
 import {
   matchRoute,
@@ -10,49 +18,6 @@ import {
   sendJson,
   sendMethodNotAllowed,
 } from '../../shared/http.js';
-
-type MobilePlatform = 'ios' | 'android';
-
-interface MobileAssetMetadata {
-  path?: unknown;
-  ext?: unknown;
-}
-
-interface MobilePlatformMetadata {
-  bundle?: unknown;
-  assets?: unknown;
-}
-
-interface MobileExportMetadata {
-  version?: unknown;
-  bundler?: unknown;
-  fileMetadata?: unknown;
-}
-
-interface MobileBundleFile {
-  relativePath: string;
-  absolutePath: string;
-  fileName: string;
-  contentType: string;
-}
-
-interface MobileAssetFile {
-  relativePath: string;
-  absolutePath: string;
-  hash: string;
-  ext: string | null;
-  contentType: string;
-}
-
-interface MobilePlatformFiles {
-  bundle: MobileBundleFile;
-  assets: MobileAssetFile[];
-}
-
-interface MobileExportFiles {
-  metadata: MobileExportMetadata;
-  platforms: Record<MobilePlatform, MobilePlatformFiles | null>;
-}
 
 interface ExpoManifestAsset {
   key: string;
@@ -121,7 +86,6 @@ export interface MobileManifestRouteDependencies {
 
 export type MobileManifestRouteContext = RouteContext<MobileManifestRouteDependencies>;
 
-const MOBILE_PLATFORMS = new Set<MobilePlatform>(['ios', 'android']);
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store',
 };
@@ -150,135 +114,6 @@ function readHeaderValue(value: string | string[] | undefined): string | null {
     return value[0] ?? null;
   }
   return value ?? null;
-}
-
-function normalizeRelativeMobilePath(rawPath: string): string | null {
-  const normalized = rawPath.replace(/\\/gu, '/').replace(/^\/+/u, '');
-  if (!normalized || normalized.includes('\0')) {
-    return null;
-  }
-  const parts = normalized.split('/').filter((part) => part.length > 0);
-  if (parts.some((part) => part === '.' || part === '..')) {
-    return null;
-  }
-  return parts.join('/');
-}
-
-function resolveMobileFile(root: string, rawPath: string): {
-  absolutePath: string;
-  relativePath: string;
-} | null {
-  const relativePath = normalizeRelativeMobilePath(rawPath);
-  if (!relativePath) {
-    return null;
-  }
-
-  const normalizedRoot = resolve(root);
-  const absolutePath = resolve(normalizedRoot, ...relativePath.split('/'));
-  if (absolutePath !== normalizedRoot && !absolutePath.startsWith(`${normalizedRoot}${sep}`)) {
-    return null;
-  }
-
-  return { absolutePath, relativePath };
-}
-
-function guessContentType(fileName: string, assetExt?: string | null): string {
-  const extension = (assetExt ? `.${assetExt}` : extname(fileName)).toLowerCase();
-  switch (extension) {
-    case '.js':
-      return 'application/javascript; charset=utf-8';
-    case '.json':
-      return 'application/json; charset=utf-8';
-    case '.png':
-      return 'image/png';
-    case '.jpg':
-    case '.jpeg':
-      return 'image/jpeg';
-    case '.svg':
-      return 'image/svg+xml';
-    case '.webp':
-      return 'image/webp';
-    case '.hbc':
-      return 'application/javascript';
-    default:
-      return 'application/octet-stream';
-  }
-}
-
-async function readMobileExportFiles(root: string): Promise<MobileExportFiles | null> {
-  const metadataPath = resolve(root, 'metadata.json');
-  let metadata: MobileExportMetadata;
-  try {
-    metadata = JSON.parse(await readFile(metadataPath, 'utf8')) as MobileExportMetadata;
-  } catch {
-    return null;
-  }
-
-  const fileMetadata = typeof metadata.fileMetadata === 'object' && metadata.fileMetadata !== null
-    ? metadata.fileMetadata as Partial<Record<MobilePlatform, MobilePlatformMetadata>>
-    : {};
-
-  const platforms: Record<MobilePlatform, MobilePlatformFiles | null> = {
-    ios: null,
-    android: null,
-  };
-
-  for (const platform of MOBILE_PLATFORMS) {
-    const platformMetadata = fileMetadata[platform];
-    if (!platformMetadata || typeof platformMetadata.bundle !== 'string') {
-      continue;
-    }
-
-    const bundleFile = resolveMobileFile(root, platformMetadata.bundle);
-    if (!bundleFile) {
-      continue;
-    }
-
-    const assets = Array.isArray(platformMetadata.assets)
-      ? platformMetadata.assets
-        .map((asset): MobileAssetFile | null => {
-          const candidate = asset as MobileAssetMetadata;
-          if (typeof candidate.path !== 'string') {
-            return null;
-          }
-          const assetFile = resolveMobileFile(root, candidate.path);
-          if (!assetFile) {
-            return null;
-          }
-          const hash = basename(assetFile.relativePath);
-          const ext = typeof candidate.ext === 'string' && candidate.ext.trim()
-            ? candidate.ext.trim().replace(/^\./u, '')
-            : null;
-          return {
-            ...assetFile,
-            hash,
-            ext,
-            contentType: guessContentType(assetFile.relativePath, ext),
-          };
-        })
-        .filter((asset): asset is MobileAssetFile => asset !== null)
-      : [];
-
-    platforms[platform] = {
-      bundle: {
-        ...bundleFile,
-        fileName: basename(bundleFile.relativePath),
-        contentType: guessContentType(bundleFile.relativePath),
-      },
-      assets,
-    };
-  }
-
-  return { metadata, platforms };
-}
-
-async function fileExists(path: string): Promise<boolean> {
-  try {
-    const stats = await stat(path);
-    return stats.isFile();
-  } catch {
-    return false;
-  }
 }
 
 function buildAbsoluteUrl(url: URL, pathname: string): string {

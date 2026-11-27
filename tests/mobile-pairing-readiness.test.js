@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
+import { hasMobilePairingBundles } from '../build/server/platform/mobile/exportFiles.js';
 import { loadConfig } from '../build/server/config.js';
 import {
   buildMobilePairingReadiness,
@@ -15,6 +16,7 @@ import { createAppShell } from '../build/server/products/chat/state/shell.js';
 test('mobile pairing readiness separates loopback bind from LAN discovery failures', () => {
   const readiness = buildMobilePairingReadiness({
     enabled: true,
+    bundleAvailable: true,
     host: '127.0.0.1',
     port: 8181,
     networkInterfaces: {
@@ -41,6 +43,7 @@ test('mobile pairing readiness separates loopback bind from LAN discovery failur
 test('mobile pairing readiness selects the first LAN URL for wildcard binds', () => {
   const readiness = buildMobilePairingReadiness({
     enabled: true,
+    bundleAvailable: true,
     host: '0.0.0.0',
     port: 8181,
     networkInterfaces: {
@@ -65,9 +68,38 @@ test('mobile pairing readiness selects the first LAN URL for wildcard binds', ()
   assert.equal(readiness.pairingUrl, 'exp://10.0.0.8:8181');
 });
 
+test('a partial Expo export cannot announce a ready pairing URL', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'cats-app-shell-mobile-export-'));
+  try {
+    const input = {
+      enabled: true,
+      host: '0.0.0.0',
+      port: 8181,
+      networkInterfaces: {
+        Ethernet: [{ address: '192.168.1.25', family: 'IPv4', internal: false }],
+      },
+    };
+    await writeFile(path.join(root, 'metadata.json'), JSON.stringify({
+      fileMetadata: { ios: { bundle: 'ios.hbc' }, android: { bundle: 'android.hbc' } },
+    }));
+    await writeFile(path.join(root, 'ios.hbc'), 'ios');
+    const incomplete = buildMobilePairingReadiness({ ...input, bundleAvailable: await hasMobilePairingBundles(root) });
+    assert.equal(incomplete.pairingUrlStatus, 'bundle_unavailable');
+    assert.equal(incomplete.pairingUrl, null);
+
+    await writeFile(path.join(root, 'android.hbc'), 'android');
+    const complete = buildMobilePairingReadiness({ ...input, bundleAvailable: await hasMobilePairingBundles(root) });
+    assert.equal(complete.pairingUrlStatus, 'ready');
+    assert.equal(complete.pairingUrl, 'exp://192.168.1.25:8181');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('mobile pairing readiness ignores macOS utun addresses when selecting the QR URL', () => {
   const readiness = buildMobilePairingReadiness({
     enabled: true,
+    bundleAvailable: true,
     host: '0.0.0.0',
     port: 8181,
     platform: 'darwin',
@@ -90,6 +122,7 @@ test('mobile pairing readiness ignores macOS utun addresses when selecting the Q
 test('mobile pairing readiness does not turn non-LAN specific binds into bind override prompts', () => {
   const readiness = buildMobilePairingReadiness({
     enabled: true,
+    bundleAvailable: true,
     host: '100.101.102.103',
     port: 8181,
     networkInterfaces: {

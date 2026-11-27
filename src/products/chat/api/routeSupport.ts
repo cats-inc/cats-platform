@@ -38,6 +38,8 @@ import { escapeContentDispositionFilename } from '../shared/channelPaths.js';
 import { isAdminCat } from '../../shared/catGroups.js';
 import { sendJson, type RouteContext } from '../../../shared/http.js';
 import { readDesktopHostBootstrapAttemptId } from '../../../shared/desktopHostState.js';
+import { hasMobilePairingBundles } from '../../../platform/mobile/exportFiles.js';
+import { buildMobilePairingReadiness } from '../../../shared/mobilePairing.js';
 import { readPlatformPreferences } from '../../../shared/platformPreferences.js';
 import { normalizePlatformSurface } from '../../../shared/platformSurfaces.js';
 import {
@@ -427,6 +429,13 @@ export async function buildAppShellPayload(
     readModel: guideCatAssist,
   });
 
+  const config = dependencies.config;
+  const mobilePairing = buildMobilePairingReadiness({
+    enabled: config.mobilePairingEnabled,
+    bundleAvailable: config.mobilePairingEnabled && await hasMobilePairingBundles(config.mobileBundleRoot),
+    host: config.host,
+    port: config.port,
+  });
   const payload = createAppShell(
     dependencies.config,
     runtime,
@@ -446,6 +455,7 @@ export async function buildAppShellPayload(
         startAtLogin: platformPrefs.startAtLogin,
         openWindowOnStartup: platformPrefs.openWindowOnStartup,
         systemTrayEnabled: platformPrefs.systemTrayEnabled,
+        mobilePairing,
       },
       language: {
         assistantResponseLanguage: platformPrefs.assistantResponseLanguage,

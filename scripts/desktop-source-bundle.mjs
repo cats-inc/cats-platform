@@ -82,7 +82,7 @@ export function createSourceBundle({ tag, repositories, apps }) {
     + 'Third-party dependencies are resolved from the included lockfiles; node_modules, Git history, signing keys and user profiles are not included.\n\n'
     + 'Use the Node.js version in cats-platform/.nvmrc. From cats-runtime run npm ci and npm run build. '
     + 'From cats-platform run npm ci, npm rebuild electron, then npm run build:no-mobile. '
-    + 'For a local installer run node scripts/build-desktop-installer.mjs --target current --apps-lock config/desktop-apps.lock.json --skip-mobile. '
+    + 'For a local installer run node scripts/build-desktop-installer.mjs --target current --apps-lock config/desktop-apps.lock.json. Add --skip-mobile only to build a local installer without Expo Go pairing. '
     + 'This downloads the exact published App artifacts named by the lock, as the release workflow does. '
     + 'These local commands do not publish or grant official release identity. Network access and OS build tools are required.\n\n'
     + 'To rebuild an included App, enter its sourceDirectory from sources.json, run npm ci --ignore-scripts '

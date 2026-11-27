@@ -66,7 +66,8 @@ function normalizeDesktopPayload(nextPayload: AppShellPayload & Record<string, u
           : 'feature_disabled',
     bindOverrideEnv: readNullableString(mobilePairing.bindOverrideEnv),
     pairingUrlStatus: mobilePairing.pairingUrlStatus === 'ready'
-      ? 'ready'
+      || mobilePairing.pairingUrlStatus === 'bundle_unavailable'
+      ? mobilePairing.pairingUrlStatus
       : 'phase1_pending',
     pairingUrl: readNullableString(mobilePairing.pairingUrl),
   } satisfies AppShellPayload['desktop']['mobilePairing'];

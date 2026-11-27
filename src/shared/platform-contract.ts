@@ -90,7 +90,7 @@ export interface PlatformMobilePairingReadiness {
   diagnosticManifestUrl: string | null;
   noLanCandidateReason: PlatformMobilePairingNoLanCandidateReason | null;
   bindOverrideEnv: string | null;
-  pairingUrlStatus: 'phase1_pending' | 'ready';
+  pairingUrlStatus: 'phase1_pending' | 'bundle_unavailable' | 'ready';
   pairingUrl: string | null;
 }
 

@@ -50,7 +50,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CATS_SKIP_MOBILE: '1'
   # Source-controlled exact release URLs and SHA-256 hashes, never implicit latest.
   CATS_DESKTOP_APPS_LOCK: config/desktop-apps.lock.json
 
@@ -335,11 +334,11 @@ jobs:
           --target ${{ matrix.platform }}
           --tag ${{ needs.guard.outputs.tag }}
           ${{ needs.guard.outputs.preview == 'true' && '--preview' || '--release' }}
-          --publish always
+          --publish always --no-skip-mobile
           ${{ matrix.extra_args }}
 
-      - name: Verify packaged Platform startup and offline App activation
-        run: node scripts/verify-desktop-app-bundle.mjs --release-root release --expect-lock config/desktop-apps.lock.json --receipt receipts/cats-build-${{ matrix.platform }}.json
+      - name: Verify packaged Platform startup, App activation and Mobile pairing
+        run: node scripts/verify-desktop-app-bundle.mjs --release-root release --expect-lock config/desktop-apps.lock.json --require-mobile --receipt receipts/cats-build-${{ matrix.platform }}.json
 
       - name: Upload packaged source identity receipt
         uses: actions/upload-artifact@v4

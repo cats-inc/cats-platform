@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifyMobileBuild } from './check-mobile-build.mjs';
 
 async function listen(server) {
   await new Promise((resolve, reject) => {
@@ -79,8 +80,26 @@ async function verifyPackagedRuntimeStartup(resourcesRoot, root, env, {
   }
 }
 
+async function verifyExpoGoPairing(origin) {
+  for (const platform of ['ios', 'android']) {
+    const response = await fetch(origin, {
+      headers: { accept: 'application/expo+json', 'expo-platform': platform },
+      signal: AbortSignal.timeout(5_000),
+    });
+    assert.equal(response.status, 200, `Packaged Expo Go manifest for ${platform}: HTTP ${response.status}`);
+    assert.match(response.headers.get('content-type') ?? '', /^application\/expo\+json/u);
+    const manifest = await response.json();
+    const bundleUrl = new URL(manifest.launchAsset.url);
+    assert.equal(bundleUrl.origin, origin);
+    assert.ok(bundleUrl.pathname.startsWith(`/api/mobile/bundle/${platform}/`));
+    const bundle = await fetch(bundleUrl, { signal: AbortSignal.timeout(5_000) });
+    assert.equal(bundle.status, 200, `Packaged Expo Go bundle for ${platform}: HTTP ${bundle.status}`);
+    assert.ok((await bundle.arrayBuffer()).byteLength > 0);
+  }
+}
+
 export async function verifyPackagedPlatformStartup(resourcesRoot, {
-  command = process.execPath, timeoutMs = 20_000, shutdownTimeoutMs = 5_000,
+  command = process.execPath, timeoutMs = 20_000, shutdownTimeoutMs = 5_000, requireMobile = false,
 } = {}) {
   const root = await mkdtemp(path.join(tmpdir(), 'cats-packaged-startup-'));
   const runtime = createServer((_request, response) => {
@@ -92,6 +111,8 @@ export async function verifyPackagedPlatformStartup(resourcesRoot, {
   let timer;
   let output = '';
   try {
+    const mobileRoot = path.resolve(resourcesRoot, 'mobile');
+    if (requireMobile) await verifyMobileBuild(mobileRoot);
     // TEMP/TMPDIR may itself point into a checkout or through a junction.
     // Refuse any physical ancestor that could satisfy an omitted dependency.
     for (let ancestor = await realpath(root); ; ancestor = path.dirname(ancestor)) {
@@ -125,6 +146,10 @@ export async function verifyPackagedPlatformStartup(resourcesRoot, {
       CATS_RUNTIME_PACKAGE_ROOT: path.resolve(resourcesRoot, 'cats-runtime'),
       CATS_RUNTIME_BASE_URL: `http://127.0.0.1:${runtimePort}`,
       CATS_APP_BUNDLE_PATH: path.join(appRoot, 'official-apps/bundle.lock.json'),
+      ...(requireMobile ? {
+        CATS_DESKTOP_MOBILE_PAIRING_ENABLED: 'true',
+        CATS_MOBILE_BUNDLE_ROOT: mobileRoot,
+      } : {}),
     });
     const ready = await new Promise((resolve, reject) => {
       child = spawn(command, [path.join(appRoot, 'build/server/index.js'),
@@ -160,10 +185,13 @@ export async function verifyPackagedPlatformStartup(resourcesRoot, {
     assert.equal(health.startup.pid, child.pid);
     assert.equal(health.readiness.ready, true);
     assert.equal(health.version, version);
+    if (requireMobile) await verifyExpoGoPairing(`http://127.0.0.1:${appPort}`);
     const runtimeStartup = await verifyPackagedRuntimeStartup(resourcesRoot, root, env, {
       command, timeoutMs, shutdownTimeoutMs,
     });
-    return { platformStartup: true, runtimeStartup, version, isolatedState: true, runtime: 'unavailable-fixture' };
+    return { platformStartup: true, runtimeStartup, version, isolatedState: true, runtime: 'unavailable-fixture',
+      ...(requireMobile ? { expoGoPairing: ['ios', 'android'] } : {}),
+    };
   } finally {
     clearTimeout(timer);
     if (child && child.exitCode === null && child.signalCode === null) {
