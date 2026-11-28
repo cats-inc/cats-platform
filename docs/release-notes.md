@@ -2,6 +2,44 @@
 
 > Operator-facing behavior changes and migration notes for Cats Platform.
 
+## 2026-11-28 — Desktop 0.18.1 standard preview with local and remote Expo Go pairing
+
+- Desktop installers for macOS, Windows and Linux include the iOS and Android
+  Cats Mobile exports. This fixes the `mobile_bundle_not_found` response when
+  scanning the QR code in Settings › Desktop › Mobile pairing. When a LAN
+  address is available and the export is incomplete, Settings reports the
+  missing mobile files.
+- Settings › Desktop offers a separate remote Expo Go QR when Desktop Remote
+  Access has a connected ngrok URL or a configured external HTTPS origin such
+  as Tailscale Serve or Funnel. A reachable trusted overlay address is used
+  when there is no HTTPS origin. The manifest keeps bundle and asset
+  downloads and Mobile API calls on the origin the phone scanned.
+- The exports use Expo 54.0.34 and the existing mobile lockfile, SHA-256
+  `5ea90e14cafb91b3f634181b061fa562b97a59925169d92b68723dc4cf5a9163`.
+  The phone needs an Expo Go build for SDK 54.
+  [Expo Go version compatibility](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/)
+- Desktop includes main's first-run GitHub CLI installer recovery for macOS and
+  Linux (cats-platform#503). The App SDK stays at 1.9.0. Updating from 0.18.0
+  requires no state migration.
+- **Source selection:** cats-runtime@a1f898a2acf04d925171ae12d88b18cbe20538d7; main@a1f898a2acf04d925171ae12d88b18cbe20538d7.
+- Platform main at selection is `c9501d7a7070a9ab4265cfc6dae9d9e528cbc4e2`.
+  Runtime 0.7.0, the [bundled App lock](../config/desktop-apps.lock.json) for
+  Usage 0.5.4, the [plugin lock](../config/desktop-plugins.lock.json) for Agency
+  0.1.0 and the [feature pack lock](../config/desktop-feature-packs.lock.json)
+  for Linux dictation 0.1.0 retain the releases, URLs and hashes in 0.18.0.
+  The shared UI tarball SHA-256 is
+  `363e784f2d0571522006797b01772be55384ecec4ae0bccb254eabd7b6783501`.
+- Freeze the bump commit in `release/v0.18.1`. The standard-profile Desktop
+  preview is triggered by `desktop-release.yml` after exact-source CI.
+  Expected artifact trust is macOS signed and notarized, Windows unsigned
+  without a certificate, and Linux n/a. The release workflow checks each
+  unpacked target for both manifests, bundle downloads and referenced asset
+  files and third-party notices, plus packaged startup, signatures, source
+  receipts and update metadata.
+  The Expo checks cover the Desktop HTTP responses and files. Physical device
+  scanning requires a phone running a compatible Expo Go build.
+- Publication results are in the `v0.18.1` GitHub Release and its workflow run.
+
 ## 2026-11-17 — Platform npm and Desktop 0.18.0 standard preview: Clowders and Catteries, Linux dictation and dictation language
 
 Selected distribution: Desktop **0.18.0 standard-profile preview** and Platform
