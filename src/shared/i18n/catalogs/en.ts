@@ -947,11 +947,13 @@ export const enCatalog: MessageCatalog = {
   'settings.conversation.preferenceUpdateFailure': 'Failed to update preference.',
   'settings.desktop.mobilePairingTitle': 'Mobile pairing',
   'settings.desktop.mobilePairingDescription':
-    'LAN readiness for the bundled Expo Go mobile shell.',
+    'Pair Cats Mobile over your local network or a configured remote connection.',
   'settings.desktop.mobilePairingStatusDisabled': 'Disabled',
   'settings.desktop.mobilePairingStatusLoopbackOnly': 'Loopback only',
   'settings.desktop.mobilePairingStatusNoLanAddress': 'No LAN address',
   'settings.desktop.mobilePairingStatusReady': 'Ready',
+  'settings.desktop.mobilePairingStatusBundleUnavailable': 'Mobile bundle unavailable',
+  'settings.desktop.mobilePairingBundleUnavailableNote': 'This Cats installation is missing the mobile files required by Expo Go.',
   'settings.desktop.mobilePairingStatusValidationPending':
     'Manifest validation pending',
   'settings.desktop.mobilePairingEnableLabel': 'Enable mobile pairing',
@@ -980,11 +982,13 @@ export const enCatalog: MessageCatalog = {
   'settings.desktop.mobilePairingDiagnosticCopyButton': 'Copy URL',
   'settings.desktop.mobilePairingDiagnosticCopiedMessage':
     'Copied diagnostic manifest URL.',
-  'settings.desktop.mobilePairingExpoUrlLabel': 'Expo Go URL',
+  'settings.desktop.mobilePairingExpoUrlLabel': 'LAN Expo Go URL',
+  'settings.desktop.mobilePairingRemoteUrlLabel': 'Remote Expo Go URL',
+  'settings.desktop.mobilePairingRemoteQrLabel': 'Remote pairing QR code',
   'settings.desktop.mobilePairingExpoUrlCopiedMessage': 'Copied Expo Go URL.',
   'settings.desktop.mobilePairingCopyUrlButton': 'Copy URL',
   'settings.desktop.mobilePairingQrUrlTooLong': 'URL too long',
-  'settings.desktop.mobilePairingQrCodeLabel': 'Mobile pairing QR code',
+  'settings.desktop.mobilePairingQrCodeLabel': 'LAN pairing QR code',
   'settings.desktop.mobilePairingNoPairingUrlStatus': 'QR pending',
   'settings.desktop.mobilePairingOpenPairingUrlLabel': 'Open pairing URL',
   'settings.desktop.mobilePairingCopyEnvValuesSuccess':

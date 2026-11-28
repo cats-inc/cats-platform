@@ -1,7 +1,6 @@
 # Cats Mobile
 
-Cats Mobile is the Expo shell that the desktop app can bundle for LAN-scoped
-mobile pairing.
+Cats Mobile is the Expo shell bundled by Desktop for LAN and remote pairing.
 
 ## Build
 
@@ -19,8 +18,23 @@ exports iOS + Android bundles into `build/mobile/`.
 Desktop pairing is documented in
 [`docs/setup-guide.md`](../docs/setup-guide.md#mobile-pairing-desktop).
 
-The desktop card exposes LAN readiness, the diagnostic manifest URL, and an
-Expo Go QR (`exp://<LAN-IP>:8181`). Expo Go resolves that QR through the
-desktop server, downloads the bundled Cats Mobile export, and receives the
-desktop LAN base URL in the manifest so the first launch can connect without
-manual URL entry.
+Open the QR with Expo Go for SDK 58. Desktop serves a static JavaScript
+export compatible with Expo Go's self-hosted update loading.
+
+Desktop shows a LAN QR and, when available, a remote Expo Go QR. An HTTPS
+origin from Desktop Remote Access uses `exps://`. Expo Go downloads the
+bundle from the selected origin, and the manifest supplies that origin for
+Cats Mobile API calls.
+
+The Expo export uses temporary source maps to collect third-party notices.
+The maps are removed before packaging and `THIRD-PARTY-NOTICES.txt` ships
+with the bundles. The build uses package license files when available and
+retains the notices for the vendored icon and React Helmet code.
+
+The license fallbacks in `licenses/` come from the exact upstream sources
+below. The vendored font matches the `@mdi/font` 7.4.47 webfont byte for byte.
+
+- [Expo MIT license](https://github.com/expo/expo/blob/dd4e87727c4ef32ac5d8a7b5a42fd80da254140f/LICENSE)
+- [Standard Navigation MIT declaration](https://github.com/react-navigation/standard-navigation/blob/0016fae7800b9f27bab91326697b740a6d2266dc/package.json)
+- [Material Design Icons 7.4.47](https://www.npmjs.com/package/@mdi/font/v/7.4.47)
+  and [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)

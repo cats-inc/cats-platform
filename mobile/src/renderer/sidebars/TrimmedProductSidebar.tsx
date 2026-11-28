@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import Swipeable from 'react-native-gesture-handler/Swipeable';
+import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 
 import {
@@ -304,7 +304,7 @@ function RecentRow({
 }: RecentRowProps) {
   // Keep a ref to the Swipeable so tapping the row body (when no
   // delete is in flight) closes any leftover swipe state.
-  const swipeableRef = useRef<Swipeable>(null);
+  const swipeableRef = useRef<SwipeableMethods>(null);
 
   const renderRightActions = () => (
     <Pressable

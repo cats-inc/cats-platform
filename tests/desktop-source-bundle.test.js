@@ -49,7 +49,7 @@ test('source archive retains all selected repository trees and verifies independ
   assert.ok(entries[`cats-apps/${appCommit}/scripts/build-app.mjs`]);
   assert.ok(entries.BUILDING === undefined);
   assert.match(Buffer.from(entries['BUILDING.md']).toString(), /npm run build:no-mobile/);
-  assert.match(Buffer.from(entries['BUILDING.md']).toString(), /--apps-lock config\/desktop-apps.lock.json --skip-mobile/);
+  assert.match(Buffer.from(entries['BUILDING.md']).toString(), /--apps-lock config\/desktop-apps.lock.json\. Add --skip-mobile/);
   assert.deepEqual(input.archive, fixture().archive, 'Same inputs produce stable source archive bytes');
 });
 
@@ -177,7 +177,9 @@ test('release workflow shares one Runtime pin and gates publication on source an
   assert.ok(jobs['validate-assets'].needs.includes('sources'));
   assert.ok(jobs.publish.needs.includes('validate-assets'));
   assert.ok(jobs['validate-assets'].steps.some((s) => s.run?.includes('--source-tag') && s.run.includes('--runtime-commit')));
-  assert.ok(jobs.build.steps.some((s) => s.run?.includes('verify-desktop-app-bundle') && s.run.includes('--receipt')));
+  assert.ok(jobs.build.steps.some((s) => s.run?.includes('build-desktop-installer') && s.run.includes('--no-skip-mobile')));
+  assert.ok(jobs.build.steps.some((s) => s.run?.includes('verify-desktop-app-bundle')
+    && s.run.includes('--receipt') && s.run.includes('--require-mobile')));
   assert.ok(jobs.sources.steps.some((s) => s.run?.includes('gh release upload')));
   assert.ok(jobs.publish.steps.some((s) => s.run?.includes('Complete Cats source code')));
 });

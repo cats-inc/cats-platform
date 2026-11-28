@@ -322,21 +322,24 @@ npm run build:mobile:check
 
 That command installs mobile dependencies, runs the mobile boundary/typecheck
 validation, exports both iOS and Android bundles, and verifies that
-`build/mobile/metadata.json` plus Expo static bundle files exist. Expo SDK 54
-currently emits Hermes `.hbc` bundle files under `_expo/static/js/<platform>/`.
+`build/mobile/metadata.json` plus Expo static assets and both platform bundles
+exist. Desktop uses Expo SDK 58 and exports plain JavaScript under
+`_expo/static/js/<platform>/` for Expo Go's self-hosted update loader.
 When bumping `expo` in `mobile/package.json`, re-run `npm run build:mobile:check`
 and then run the real-device Mobile pairing smoke from PLAN-088 before shipping
 the desktop artifact.
 
 ### Mobile pairing (desktop)
 
-Mobile pairing is opt-in and LAN-scoped. Enable it only on a trusted network:
+Mobile pairing uses the LAN and the configured Desktop Remote Access
+connection. Enable mobile pairing on the Desktop host before scanning.
 
 ```bash
 CATS_DESKTOP_MOBILE_PAIRING_ENABLED=true
 ```
 
-For packaged desktop, the app sidecar must be reachable from the phone:
+For direct LAN pairing, the packaged Desktop sidecar must be reachable from
+the phone.
 
 ```bash
 CATS_DESKTOP_APP_HOST=0.0.0.0
@@ -359,11 +362,22 @@ Current implementation status:
   `/api/mobile/*` bundle-serving routes.
 - the card shows the LAN-facing diagnostic manifest URL when a LAN candidate is
   available.
-- the card renders an Expo Go QR (`exp://<LAN-IP>:8181`) when a LAN candidate
-  is available.
+- The card renders an Expo Go QR (`exp://<LAN-IP>:8181`) when a LAN address
+  and both platform bundles are available. If the bundles are missing, it
+  explains that this installation cannot supply the mobile files.
+- For a phone away from the LAN, scan the **Remote pairing QR code**. Managed
+  ngrok and an external HTTPS origin configured under Settings › Remote Access
+  use `exps://`. For Tailscale Serve or Funnel, configure its HTTPS origin in
+  that section and point it at the displayed target. Serve requires the phone
+  to be in the tailnet. A reachable overlay interface such as `tailscale0`
+  can also supply an `exp://` remote address when there is no configured
+  HTTPS origin.
+- The remote QR appears when the remote origin or overlay address is available.
+  If the remote URL changes, scan the new code.
 - Expo Go requests the desktop root manifest, downloads the bundled Cats Mobile
-  export from `/api/mobile/bundle/*`, and receives the desktop LAN base URL in
-  the manifest so Cats Mobile can connect without manual URL entry.
+  export from `/api/mobile/bundle/*`, and receives the same HTTP or HTTPS
+  origin in the manifest so Cats Mobile can connect without manual URL entry.
+  A manually saved address in Cats Mobile Settings takes precedence.
 - The QR and manifest are not authorization. Cats Mobile must call
   `/api/mobile/auth/status` and complete local or Google mobile login before it
   can fetch product data. The server-side route gate accepts valid mobile

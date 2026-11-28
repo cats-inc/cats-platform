@@ -222,6 +222,54 @@ test('Settings > Desktop shows loopback-only mobile pairing recovery', () => {
   assert.doesNotMatch(markup, /Diagnostic manifest/u);
 });
 
+test('Settings > Desktop explains a missing Expo bundle without rendering a QR', () => {
+  const markup = renderToStaticMarkup(
+    <StaticRouter location="/settings/desktop">
+      <PlatformSettingsDesktop
+        payload={createPayload({
+          mobilePairing: createMobilePairing({
+            enabled: true,
+            bindHost: '0.0.0.0',
+            bindReachability: 'all_interfaces',
+            canReachFromLan: true,
+            selectedLanIp: '192.168.1.25',
+            noLanCandidateReason: null,
+            pairingUrlStatus: 'bundle_unavailable',
+          }),
+        })}
+        onPayloadUpdate={() => {}}
+      />
+    </StaticRouter>,
+  );
+
+  assert.match(markup, /Mobile bundle unavailable/u);
+  assert.match(markup, /missing the mobile files required by Expo Go/u);
+  assert.doesNotMatch(markup, /LAN pairing QR code|Expo Go URL/u);
+});
+
+test('Settings > Desktop shows a remote QR with a loopback-only local listener', () => {
+  const markup = renderToStaticMarkup(
+    <StaticRouter location="/settings/desktop">
+      <PlatformSettingsDesktop
+        payload={createPayload({
+          mobilePairing: createMobilePairing({
+            enabled: true,
+            noLanCandidateReason: 'loopback_bound',
+            pairingUrlStatus: 'ready',
+            remotePairingUrl: 'exps://cats.example',
+          }),
+        })}
+        onPayloadUpdate={() => {}}
+      />
+    </StaticRouter>,
+  );
+
+  assert.match(markup, /Remote Expo Go URL/u);
+  assert.match(markup, /aria-label="Remote pairing QR code"/u);
+  assert.match(markup, /exps:\/\/cats\.example/u);
+  assert.doesNotMatch(markup, /QR pending|LAN Expo Go URL/u);
+});
+
 test('Settings > Desktop shows diagnostic manifest when LAN-ready', () => {
   const markup = renderToStaticMarkup(
     <StaticRouter location="/settings/desktop">
@@ -252,7 +300,7 @@ test('Settings > Desktop shows diagnostic manifest when LAN-ready', () => {
   assert.match(markup, /http:\/\/192\.168\.1\.25:8181\/api\/mobile\/manifest/u);
   assert.match(markup, /Expo Go URL/u);
   assert.match(markup, /exp:\/\/192\.168\.1\.25:8181/u);
-  assert.match(markup, /Mobile pairing QR code/u);
+  assert.match(markup, /LAN pairing QR code/u);
   assert.match(markup, /settingsMobilePairingQrUrl/u);
   assert.doesNotMatch(markup, /QR pending/u);
   assert.doesNotMatch(markup, /Apply and restart/u);

@@ -7,9 +7,8 @@ import type { MobileLocaleOverride } from '../../../src/mobile/index.js';
  * Persisted desktop connection. Today the mobile client only knows
  * one thing about the desktop: where to reach it (`baseUrl`). HTTP
  * fetches go straight at `${baseUrl}${path}`. On a QR-launched Expo Go
- * session, the desktop injects the LAN base URL into the manifest so
- * first launch can connect without manual entry. There is no auth, no
- * relay, no tunnel integration, and no persisted pairing token yet.
+ * session, the desktop injects the pairing URL's HTTP(S) origin into
+ * the manifest so first launch can connect without manual entry.
  */
 export interface ConnectionConfig {
   baseUrl: string | null;

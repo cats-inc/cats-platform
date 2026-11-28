@@ -62,6 +62,7 @@ export function mergeSettingsBackgroundRefreshPayload(
     ...currentPayload,
     runtime: nextPayload.runtime,
     runtimeSetup: nextPayload.runtimeSetup,
+    desktop: { ...currentPayload.desktop, mobilePairing: nextPayload.desktop.mobilePairing },
     metadata: nextPayload.metadata,
     bootstrapAttemptId: nextPayload.bootstrapAttemptId,
   };
