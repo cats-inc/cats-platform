@@ -494,6 +494,7 @@ export async function routeRequest(
   const chatContext = {
     ...context,
     dependencies: {
+      mobileRemoteOrigin: dependencies.shared.platformIngress?.publicOrigin(),
       isPluginSkillAvailable: (skillId: string) => dependencies.shared.managedPlugins
         ?.inventory().availableSkills.some(skill => skill.id === skillId) ?? false,
       withPlatformDataReset: dependencies.shared.withPlatformDataReset,

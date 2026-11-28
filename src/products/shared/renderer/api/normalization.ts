@@ -70,6 +70,7 @@ function normalizeDesktopPayload(nextPayload: AppShellPayload & Record<string, u
       ? mobilePairing.pairingUrlStatus
       : 'phase1_pending',
     pairingUrl: readNullableString(mobilePairing.pairingUrl),
+    remotePairingUrl: readNullableString(mobilePairing.remotePairingUrl),
   } satisfies AppShellPayload['desktop']['mobilePairing'];
 }
 

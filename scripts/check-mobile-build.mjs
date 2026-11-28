@@ -21,6 +21,7 @@ async function verifyExportFile(root, file) {
 export async function verifyMobileBuild(root = mobileBuildRoot) {
   const metadata = JSON.parse(await readFile(resolve(root, 'metadata.json'), 'utf8'));
   const files = new Set();
+  await verifyExportFile(root, 'THIRD-PARTY-NOTICES.txt');
   for (const platform of ['ios', 'android']) {
     const output = metadata?.fileMetadata?.[platform];
     const bundle = typeof output?.bundle === 'string' ? output.bundle.replaceAll('\\', '/') : '';

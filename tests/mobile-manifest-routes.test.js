@@ -141,9 +141,14 @@ test('release verification requires metadata and each referenced mobile file', a
     await mkdir(path.dirname(path.join(root, asset)), { recursive: true });
     await writeFile(path.join(root, asset), 'asset');
     await assert.rejects(verifyMobileBuild(root), { code: 'ENOENT' });
+    await writeFile(path.join(root, 'THIRD-PARTY-NOTICES.txt'), 'Notices');
+    await assert.rejects(verifyMobileBuild(root), { code: 'ENOENT' });
     await mkdir(path.dirname(path.join(root, android)), { recursive: true });
     await writeFile(path.join(root, android), 'android');
     assert.equal(await verifyMobileBuild(root), 3);
+    await rm(path.join(root, 'THIRD-PARTY-NOTICES.txt'));
+    await assert.rejects(verifyMobileBuild(root), { code: 'ENOENT' });
+    await writeFile(path.join(root, 'THIRD-PARTY-NOTICES.txt'), 'Notices');
     await rm(path.join(root, asset));
     await assert.rejects(verifyMobileBuild(root), { code: 'ENOENT' });
   } finally {

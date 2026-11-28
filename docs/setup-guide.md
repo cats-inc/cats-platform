@@ -330,13 +330,15 @@ the desktop artifact.
 
 ### Mobile pairing (desktop)
 
-Mobile pairing is opt-in and LAN-scoped. Enable it only on a trusted network:
+Mobile pairing uses the LAN and the configured Desktop Remote Access
+connection. Enable mobile pairing on the Desktop host before scanning.
 
 ```bash
 CATS_DESKTOP_MOBILE_PAIRING_ENABLED=true
 ```
 
-For packaged desktop, the app sidecar must be reachable from the phone:
+For direct LAN pairing, the packaged Desktop sidecar must be reachable from
+the phone.
 
 ```bash
 CATS_DESKTOP_APP_HOST=0.0.0.0
@@ -362,9 +364,19 @@ Current implementation status:
 - The card renders an Expo Go QR (`exp://<LAN-IP>:8181`) when a LAN address
   and both platform bundles are available. If the bundles are missing, it
   explains that this installation cannot supply the mobile files.
+- For a phone away from the LAN, scan the **Remote pairing QR code**. Managed
+  ngrok and an external HTTPS origin configured under Settings › Remote Access
+  use `exps://`. For Tailscale Serve or Funnel, configure its HTTPS origin in
+  that section and point it at the displayed target. Serve requires the phone
+  to be in the tailnet. A reachable overlay interface such as `tailscale0`
+  can also supply an `exp://` remote address when there is no configured
+  HTTPS origin.
+- The remote QR appears when the remote origin or overlay address is available.
+  If the remote URL changes, scan the new code.
 - Expo Go requests the desktop root manifest, downloads the bundled Cats Mobile
-  export from `/api/mobile/bundle/*`, and receives the desktop LAN base URL in
-  the manifest so Cats Mobile can connect without manual URL entry.
+  export from `/api/mobile/bundle/*`, and receives the same HTTP or HTTPS
+  origin in the manifest so Cats Mobile can connect without manual URL entry.
+  A manually saved address in Cats Mobile Settings takes precedence.
 - The QR and manifest are not authorization. Cats Mobile must call
   `/api/mobile/auth/status` and complete local or Google mobile login before it
   can fetch product data. The server-side route gate accepts valid mobile

@@ -48,6 +48,12 @@ function resolveMobilePairingStatus(
   if (!mobilePairing.enabled) {
     return { tone: 'muted', label: t('settingsDesktopMobilePairingStatusDisabled') };
   }
+  if (mobilePairing.pairingUrlStatus === 'ready') {
+    return { tone: 'ready', label: t('settingsDesktopMobilePairingStatusReady') };
+  }
+  if (mobilePairing.pairingUrlStatus === 'bundle_unavailable') {
+    return { tone: 'warm', label: t('settingsDesktopMobilePairingStatusBundleUnavailable') };
+  }
   if (mobilePairing.noLanCandidateReason === 'loopback_bound') {
     return { tone: 'warm', label: t('settingsDesktopMobilePairingStatusLoopbackOnly') };
   }
@@ -57,21 +63,17 @@ function resolveMobilePairingStatus(
   ) {
     return { tone: 'warm', label: t('settingsDesktopMobilePairingStatusNoLanAddress') };
   }
-  if (mobilePairing.pairingUrlStatus === 'bundle_unavailable') {
-    return { tone: 'warm', label: t('settingsDesktopMobilePairingStatusBundleUnavailable') };
-  }
-  if (mobilePairing.pairingUrlStatus === 'ready') {
-    return { tone: 'ready', label: t('settingsDesktopMobilePairingStatusReady') };
-  }
   return { tone: 'warm', label: t('settingsDesktopMobilePairingStatusValidationPending') };
 }
 
 function MobilePairingQrCode({
   t,
   url,
+  label,
 }: {
   t: (key: MessageKey) => string;
   url: string;
+  label: string;
 }) {
   const qr = createQrCodeMatrix(url);
   if (!qr) {
@@ -92,7 +94,7 @@ function MobilePairingQrCode({
       className="settingsMobilePairingQrCode"
       viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`}
       role="img"
-      aria-label={t('settingsDesktopMobilePairingQrCodeLabel')}
+      aria-label={label}
       shapeRendering="crispEdges"
     >
       <rect x="-4" y="-4" width={qr.size + 8} height={qr.size + 8} className="qrLight" />
@@ -117,6 +119,7 @@ export function PlatformSettingsDesktopMobilePairing({
   const desktopPrefs = payload.desktop ?? resolveDefaultDesktopPreferences();
   const mobilePairing = desktopPrefs.mobilePairing ?? DEFAULT_MOBILE_PAIRING;
   const mobilePairingStatus = resolveMobilePairingStatus(mobilePairing, t);
+  const remotePairingUrl = mobilePairing.pairingUrlStatus === 'ready' ? mobilePairing.remotePairingUrl : null;
 
   async function copyToClipboard(value: string, successMessage: string): Promise<void> {
     try {
@@ -276,18 +279,57 @@ export function PlatformSettingsDesktopMobilePairing({
                 layout="stack"
               />
             ) : null}
+            {remotePairingUrl ? (
+              <SettingsOptionRow
+                label={t('settingsDesktopMobilePairingRemoteUrlLabel')}
+                description={remotePairingUrl}
+                control={(
+                  <button
+                    type="button"
+                    className="secondaryButton"
+                    onClick={() => void copyToClipboard(
+                      remotePairingUrl,
+                      t('settingsDesktopMobilePairingExpoUrlCopiedMessage'),
+                    )}
+                  >
+                    {t('settingsDesktopMobilePairingCopyUrlButton')}
+                  </button>
+                )}
+                layout="stack"
+              />
+            ) : null}
           </div>
 
-          <div className="settingsMobilePairingQr" data-state={mobilePairing.pairingUrlStatus}>
-            {mobilePairing.pairingUrlStatus === 'ready' && mobilePairing.pairingUrl ? (
-              <div className="settingsMobilePairingQrContent">
-                <MobilePairingQrCode t={t} url={mobilePairing.pairingUrl} />
-                <code className="settingsMobilePairingQrUrl">{mobilePairing.pairingUrl}</code>
-              </div>
+          <div className="settingsMobilePairingDetails">
+            {mobilePairing.pairingUrlStatus === 'ready' ? (
+              <>
+                {mobilePairing.pairingUrl ? (
+                  <div className="settingsMobilePairingQr">
+                    <div className="settingsMobilePairingQrContent">
+                      {remotePairingUrl ? <span>{t('settingsDesktopMobilePairingQrCodeLabel')}</span> : null}
+                      <MobilePairingQrCode t={t} url={mobilePairing.pairingUrl}
+                        label={t('settingsDesktopMobilePairingQrCodeLabel')} />
+                      <code className="settingsMobilePairingQrUrl">{mobilePairing.pairingUrl}</code>
+                    </div>
+                  </div>
+                ) : null}
+                {remotePairingUrl ? (
+                  <div className="settingsMobilePairingQr">
+                    <div className="settingsMobilePairingQrContent">
+                      <span>{t('settingsDesktopMobilePairingRemoteQrLabel')}</span>
+                      <MobilePairingQrCode t={t} url={remotePairingUrl}
+                        label={t('settingsDesktopMobilePairingRemoteQrLabel')} />
+                      <code className="settingsMobilePairingQrUrl">{remotePairingUrl}</code>
+                    </div>
+                  </div>
+                ) : null}
+              </>
             ) : (
-              <span>{t(mobilePairing.pairingUrlStatus === 'bundle_unavailable'
-                ? 'settingsDesktopMobilePairingBundleUnavailableNote'
-                : 'settingsDesktopMobilePairingNoPairingUrlStatus')}</span>
+              <div className="settingsMobilePairingQr" data-state={mobilePairing.pairingUrlStatus}>
+                <span>{t(mobilePairing.pairingUrlStatus === 'bundle_unavailable'
+                  ? 'settingsDesktopMobilePairingBundleUnavailableNote'
+                  : 'settingsDesktopMobilePairingNoPairingUrlStatus')}</span>
+              </div>
             )}
           </div>
         </div>

@@ -174,6 +174,7 @@ import type { TransportWorkGoldenPathPort } from '../../../platform/transports/w
 import type { TelegramCommandPort } from '../../../platform/transports/telegram/commandPort.js';
 
 export interface ChatApiDependencies {
+  mobileRemoteOrigin?: string;
   isPluginSkillAvailable?: (skillId: string) => boolean;
   companionPublications?: import('./companionPublications.js').ChatCompanionPublications;
   catImages?: import('./catImages.js').ChatCatImages;
@@ -433,6 +434,7 @@ export async function buildAppShellPayload(
   const mobilePairing = buildMobilePairingReadiness({
     enabled: config.mobilePairingEnabled,
     bundleAvailable: config.mobilePairingEnabled && await hasMobilePairingBundles(config.mobileBundleRoot),
+    remoteOrigin: dependencies.mobileRemoteOrigin,
     host: config.host,
     port: config.port,
   });

@@ -87,7 +87,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.desktop.json && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json && npm run mobile:typecheck",
     "mobile:typecheck": "npm run mobile:boundary && npm run typecheck --prefix mobile",
     "mobile:boundary": "node scripts/check-mobile-boundary.mjs",
-    "mobile:export": "cd mobile && npx expo export --platform all --output-dir ../build/mobile",
+    "mobile:export": "cd mobile && npx expo export --platform all --output-dir ../build/mobile --source-maps && node ../scripts/stage-mobile-notices.mjs",
     "mobile:install": "npm ci --prefix mobile && node scripts/patch-mobile-hermesc.mjs",
     "pack:conversation-ui": "node scripts/pack-conversation-ui.mjs",
     "tools:check": "node scripts/sync-shared-tools.mjs"

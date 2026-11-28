@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
 import type { AppConfig } from '../../config.js';
+import { platformRequestEntry } from '../../platform/apps/ingressBoundary.js';
 import {
   fileExists,
   MOBILE_PLATFORMS,
@@ -116,8 +117,12 @@ function readHeaderValue(value: string | string[] | undefined): string | null {
   return value ?? null;
 }
 
-function buildAbsoluteUrl(url: URL, pathname: string): string {
-  return `${url.origin}${pathname}`;
+function mobileOrigin(context: MobileManifestRouteContext): string {
+  return platformRequestEntry(context.request)?.origin ?? context.url.origin;
+}
+
+function buildAbsoluteUrl(context: MobileManifestRouteContext, pathname: string): string {
+  return `${mobileOrigin(context)}${pathname}`;
 }
 
 function isExpoGoManifestRequest(context: MobileManifestRouteContext): boolean {
@@ -179,9 +184,9 @@ function createExpoClientManifest(context: MobileManifestRouteContext): ExpoClie
     sdkVersion: EXPO_GO_SDK_VERSION,
     extra: {
       router: {},
-      catsDesktopBaseUrl: context.url.origin,
+      catsDesktopBaseUrl: mobileOrigin(context),
     },
-    hostUri: context.url.host,
+    hostUri: new URL(mobileOrigin(context)).host,
   };
 }
 
@@ -192,7 +197,7 @@ function buildExpoGoManifest(input: {
 }): ExpoUpdatesManifest {
   const { context, platform, platformFiles } = input;
   const bundleUrl = buildAbsoluteUrl(
-    context.url,
+    context,
     buildBundlePathname(platform, platformFiles.bundle.fileName),
   );
 
@@ -208,11 +213,11 @@ function buildExpoGoManifest(input: {
     assets: [],
     metadata: {},
     extra: {
-      catsDesktopBaseUrl: context.url.origin,
+      catsDesktopBaseUrl: mobileOrigin(context),
       eas: {},
       expoClient: createExpoClientManifest(context),
       expoGo: {
-        debuggerHost: context.url.host,
+        debuggerHost: new URL(mobileOrigin(context)).host,
         developer: {
           tool: 'expo-cli',
           projectRoot: 'cats-platform/mobile',
@@ -306,7 +311,7 @@ async function handleMobileManifest(
       hash: asset.hash,
       ext: asset.ext,
       path: asset.relativePath,
-      url: buildAbsoluteUrl(context.url, buildAssetPathname(asset.hash)),
+      url: buildAbsoluteUrl(context, buildAssetPathname(asset.hash)),
       contentType: asset.contentType,
     });
   }
@@ -330,7 +335,7 @@ async function handleMobileManifest(
       bundle: {
         fileName: platformFiles.bundle.fileName,
         path: platformFiles.bundle.relativePath,
-        url: buildAbsoluteUrl(context.url, bundlePathname),
+        url: buildAbsoluteUrl(context, bundlePathname),
         contentType: platformFiles.bundle.contentType,
       },
       assets,

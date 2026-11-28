@@ -964,6 +964,8 @@ export const messageKeys = {
     'settings.desktop.mobilePairingDiagnosticCopyButton',
   settingsDesktopMobilePairingDiagnosticCopiedMessage:
     'settings.desktop.mobilePairingDiagnosticCopiedMessage',
+  settingsDesktopMobilePairingRemoteUrlLabel: 'settings.desktop.mobilePairingRemoteUrlLabel',
+  settingsDesktopMobilePairingRemoteQrLabel: 'settings.desktop.mobilePairingRemoteQrLabel',
   settingsDesktopMobilePairingExpoUrlLabel: 'settings.desktop.mobilePairingExpoUrlLabel',
   settingsDesktopMobilePairingExpoUrlCopiedMessage:
     'settings.desktop.mobilePairingExpoUrlCopiedMessage',

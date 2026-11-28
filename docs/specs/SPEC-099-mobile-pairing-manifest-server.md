@@ -150,12 +150,10 @@ after setup.
   and the platform is resolved server-side per request.
 - **FR-9.** The manifest's schema-specific bundle-entry URL
   (`launchAsset.url` for Updates v1 or `bundleUrl` for Classic)
-  and asset URLs are generated using the **incoming request's host
-  header** so that whether the request reached us via `localhost`,
-  the LAN IP, or a Tailscale/tunnel address, the manifest always
-  points back to the same origin. Without this, Expo Go fetches the
-  manifest over LAN but tries to fetch the bundle over `127.0.0.1`
-  and fails.
+  and asset URLs use the HTTP(S) origin on which the phone reached Cats.
+  The platform ingress listener supplies the configured HTTPS origin after
+  validating the request host. Direct LAN and overlay requests use the
+  request origin. The same origin is included as the mobile API base URL.
 - **FR-10.** The manifest format is versioned alongside the SDK.
   Bumping `expo` in `mobile/package.json` and re-running
   `npm run build:mobile` is the only step required to align with a
@@ -183,7 +181,10 @@ after setup.
     candidate is plain `exp://${LAN_IP}:${CATS_PORT}` with the
     server serving the manifest at a stock-Expo-Go-compatible
     path, but this needs to be confirmed against real devices).
-  - A QR code rendered from that URL.
+  - A QR code for the LAN link when both platform bundles exist. When
+    Desktop Remote Access has an HTTPS origin, the card also shows a
+    remote QR using `exps://`. A reachable trusted overlay can supply
+    the remote `exp://` link when an HTTPS origin is unavailable.
   - Step-by-step copy: "Install Expo Go on your phone, scan this
     QR with the Camera app or Expo Go's scanner."
   - A concise note that scanning the QR only opens Cats Mobile; the
@@ -206,8 +207,9 @@ after setup.
   is loopback-bound; the UI must render a distinct recoverable
   "no LAN address found" state.
 - **FR-14.** The card surfaces the desktop bind state explicitly:
-  if the server is loopback-only, the QR is hidden and the card
-  shows a one-click button to copy the canonical override
+  if the server is loopback-only, the direct LAN QR is hidden and any
+  configured HTTPS remote QR can still be shown. The card offers the
+  canonical override for direct LAN pairing
   (`CATS_DESKTOP_APP_HOST=0.0.0.0`) to the user's clipboard with a
   short note that they need to restart Cats Desktop. If the server
   is already LAN-bound but no LAN candidate is available, the card

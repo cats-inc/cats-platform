@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer as createHttpServer, request as httpRequest } from 'node:http';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { encodeAppPackage } from '../packages/app-sdk/encode.js';
@@ -47,7 +47,17 @@ test('Platform shutdown waits for Code preview cleanup and shares completion wit
 test('real Platform router shares one public entry for Mobile and two Apps with separate MCP credentials', { timeout: 90_000 }, async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'cats-shared-platform-'));
   const secret = 'fixture-session-secret-at-least-sixteen';
-  const config = loadConfig({ HOME: root, CATS_PLATFORM_DIR: path.join(root, 'platform'), CATS_AUTH_SESSION_SECRET: secret });
+  const mobileRoot = path.join(root, 'mobile');
+  await mkdir(mobileRoot);
+  await writeFile(path.join(mobileRoot, 'metadata.json'), JSON.stringify({
+    fileMetadata: { ios: { bundle: 'ios.hbc' }, android: { bundle: 'android.hbc' } },
+  }));
+  await writeFile(path.join(mobileRoot, 'ios.hbc'), 'ios-bundle');
+  await writeFile(path.join(mobileRoot, 'android.hbc'), 'android-bundle');
+  const config = loadConfig({
+    HOME: root, CATS_PLATFORM_DIR: path.join(root, 'platform'), CATS_AUTH_SESSION_SECRET: secret,
+    CATS_DESKTOP_MOBILE_PAIRING_ENABLED: 'true', CATS_MOBILE_BUNDLE_ROOT: mobileRoot,
+  });
   const now = new Date();
   const owner = await createFirstAdminLocalAuthState({ state: createEmptyPlatformAuthState(now), displayName: 'Fixture owner',
     identifier: 'fixture@example.test', password: 'fixture-password', sessionSecret: secret, sessionTtlMs: 600_000, now });
@@ -94,12 +104,28 @@ test('real Platform router shares one public entry for Mobile and two Apps with 
   assert.equal(configured.status, 200, await configured.clone().text());
   const status = await configured.json(); assert.equal(status.remoteAccess.state, 'configured');
   const publicTarget = status.remoteAccess.target as string; assert.ok(publicTarget);
-  const send = (route: string, token?: string, method = 'GET') => new Promise<{ status: number; text: string; headers: Record<string, unknown> }>((resolve, reject) => {
-    const request = httpRequest(publicTarget + route, { method, headers: { Host: 'cats.example', ...(token ? { Authorization: 'Bearer ' + token } : {}) } },
+  const send = (route: string, token?: string, method = 'GET', headers: Record<string, string> = {}) => new Promise<{ status: number; text: string; headers: Record<string, unknown> }>((resolve, reject) => {
+    const request = httpRequest(publicTarget + route, { method, headers: { Host: 'cats.example', ...headers,
+      ...(token ? { Authorization: 'Bearer ' + token } : {}) } },
       response => { let text = ''; response.setEncoding('utf8'); response.on('data', chunk => { text += chunk; });
         response.on('end', () => resolve({ status: response.statusCode!, text, headers: response.headers })); });
     request.on('error', reject); request.end();
   });
+  for (const platform of ['ios', 'android']) {
+    const manifestResponse = await send('/', undefined, 'GET', {
+      'expo-platform': platform, accept: 'application/expo+json',
+      'x-forwarded-host': 'bogus.example', 'x-forwarded-proto': 'http',
+    });
+    assert.equal(manifestResponse.status, 200, manifestResponse.text);
+    const manifest = JSON.parse(manifestResponse.text);
+    assert.equal(manifest.extra.catsDesktopBaseUrl, 'https://cats.example');
+    assert.equal(manifest.extra.expoClient.extra.catsDesktopBaseUrl, 'https://cats.example');
+    assert.equal(manifest.launchAsset.url, `https://cats.example/api/mobile/bundle/${platform}/${platform}.hbc`);
+    assert.equal((await send(new URL(manifest.launchAsset.url).pathname)).text, `${platform}-bundle`);
+  }
+  const shell = await send('/api/app-shell', mobile.token);
+  assert.equal(shell.status, 200, shell.text);
+  assert.equal(JSON.parse(shell.text).desktop.mobilePairing.remotePairingUrl, 'exps://cats.example');
   const mobileStatus = await send('/api/mobile/auth/status', mobile.token);
   assert.equal(mobileStatus.status, 200); assert.equal(JSON.parse(mobileStatus.text).authenticated, true);
   assert.equal((await send('/api/channels', '1'.repeat(64))).status, 401, 'an App credential cannot authorize Platform');

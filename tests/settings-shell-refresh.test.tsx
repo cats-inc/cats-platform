@@ -31,6 +31,7 @@ function createPayload(overrides: Record<string, unknown> = {}): AppShellPayload
       port: 8181,
     },
     bootstrapAttemptId: 'bootstrap-current',
+    desktop: { startAtLogin: true, mobilePairing: { remotePairingUrl: 'exps://old.example' } },
     ...overrides,
   } as unknown as AppShellPayload;
 }
@@ -60,6 +61,7 @@ test('settings background refresh keeps settings payload while updating runtime 
       port: 8181,
     },
     bootstrapAttemptId: 'bootstrap-next',
+    desktop: { startAtLogin: false, mobilePairing: { remotePairingUrl: 'exps://new.example' } },
   });
 
   assert.equal(shouldApplySettingsBackgroundRefresh(currentPayload, nextPayload), true);
@@ -70,6 +72,8 @@ test('settings background refresh keeps settings payload while updating runtime 
   assert.deepEqual(merged.metadata, nextPayload.metadata);
   assert.equal(merged.bootstrapAttemptId, 'bootstrap-next');
   assert.equal(merged.ownerDisplayName, 'Current Owner');
+  assert.equal(merged.desktop.startAtLogin, true);
+  assert.equal(merged.desktop.mobilePairing.remotePairingUrl, 'exps://new.example');
   assert.deepEqual(merged.products, currentPayload.products);
   assert.deepEqual(merged.chat, currentPayload.chat);
 });

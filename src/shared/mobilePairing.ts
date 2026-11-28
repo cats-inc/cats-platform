@@ -42,7 +42,8 @@ function toExpoGoUrl(baseUrl: string | null): string | null {
 
   try {
     const url = new URL(baseUrl);
-    return `exp://${url.host}`;
+    if (url.protocol === 'https:') return `exps://${url.host}`;
+    return url.protocol === 'http:' ? `exp://${url.host}` : null;
   } catch {
     return null;
   }
@@ -84,6 +85,7 @@ function resolveNoLanCandidateReason(input: {
 export function buildMobilePairingReadiness(input: {
   enabled: boolean;
   bundleAvailable: boolean;
+  remoteOrigin?: string;
   host: string;
   port: number;
   networkInterfaces?: NetworkInterfacesLike;
@@ -98,7 +100,10 @@ export function buildMobilePairingReadiness(input: {
   const selectedLanUrl = ingress.urls.lanUrls[0] ?? null;
   const selectedLanIp = firstUrlHost(selectedLanUrl);
   const expoGoUrl = input.enabled ? toExpoGoUrl(selectedLanUrl) : null;
-  const pairingUrlStatus = expoGoUrl
+  const remoteUrl = input.enabled
+    ? toExpoGoUrl(input.remoteOrigin ?? ingress.urls.overlayUrls[0] ?? null)
+    : null;
+  const pairingUrlStatus = expoGoUrl || remoteUrl
     ? input.bundleAvailable ? 'ready' : 'bundle_unavailable'
     : 'phase1_pending';
   const noLanCandidateReason = resolveNoLanCandidateReason({
@@ -124,5 +129,6 @@ export function buildMobilePairingReadiness(input: {
       : null,
     pairingUrlStatus,
     pairingUrl: pairingUrlStatus === 'ready' ? expoGoUrl : null,
+    remotePairingUrl: pairingUrlStatus === 'ready' ? remoteUrl : null,
   };
 }

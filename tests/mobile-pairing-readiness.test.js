@@ -96,6 +96,40 @@ test('a partial Expo export cannot announce a ready pairing URL', async () => {
   }
 });
 
+test('mobile pairing uses the configured HTTPS tunnel even when the sidecar binds loopback', () => {
+  const input = { enabled: true, bundleAvailable: true, host: '127.0.0.1', port: 8181, networkInterfaces: {} };
+  const unavailable = buildMobilePairingReadiness(input);
+  assert.equal(unavailable.remotePairingUrl, null);
+  const remote = buildMobilePairingReadiness({ ...input, remoteOrigin: 'https://cats.example:8443' });
+  assert.equal(remote.pairingUrlStatus, 'ready');
+  assert.equal(remote.pairingUrl, null);
+  assert.equal(remote.remotePairingUrl, 'exps://cats.example:8443');
+  assert.equal(buildMobilePairingReadiness({
+    ...input, enabled: false, remoteOrigin: 'https://cats.example',
+  }).remotePairingUrl, null);
+  const missing = buildMobilePairingReadiness({
+    ...input, bundleAvailable: false, remoteOrigin: 'https://cats.example',
+  });
+  assert.equal(missing.pairingUrlStatus, 'bundle_unavailable');
+  assert.equal(missing.remotePairingUrl, null);
+});
+
+test('mobile pairing can advertise a trusted overlay alongside a separate LAN link', () => {
+  const input = {
+    enabled: true, bundleAvailable: true, host: '0.0.0.0', port: 8181,
+    networkInterfaces: {
+      en0: [{ address: '192.168.1.25', family: 'IPv4', internal: false }],
+      tailscale0: [{ address: '100.100.100.100', family: 'IPv4', internal: false }],
+    },
+  };
+  const readiness = buildMobilePairingReadiness(input);
+  assert.equal(readiness.pairingUrl, 'exp://192.168.1.25:8181');
+  assert.equal(readiness.remotePairingUrl, 'exp://100.100.100.100:8181');
+  const tunnel = buildMobilePairingReadiness({ ...input, remoteOrigin: 'https://cats.example' });
+  assert.equal(tunnel.pairingUrl, readiness.pairingUrl);
+  assert.equal(tunnel.remotePairingUrl, 'exps://cats.example');
+});
+
 test('mobile pairing readiness ignores macOS utun addresses when selecting the QR URL', () => {
   const readiness = buildMobilePairingReadiness({
     enabled: true,
