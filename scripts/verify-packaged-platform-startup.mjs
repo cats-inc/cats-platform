@@ -95,6 +95,15 @@ async function verifyExpoGoPairing(origin) {
     const bundle = await fetch(bundleUrl, { signal: AbortSignal.timeout(5_000) });
     assert.equal(bundle.status, 200, `Packaged Expo Go bundle for ${platform}: HTTP ${bundle.status}`);
     assert.ok((await bundle.arrayBuffer()).byteLength > 0);
+    assert.ok(manifest.assets.length > 0, `Packaged Expo Go manifest for ${platform} has no assets`);
+    for (const asset of manifest.assets) {
+      const url = new URL(asset.url);
+      assert.equal(url.origin, origin);
+      assert.equal(url.pathname, `/api/mobile/assets/${encodeURIComponent(asset.key)}`);
+      const download = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+      assert.equal(download.status, 200, `Packaged Expo Go asset ${asset.key}: HTTP ${download.status}`);
+      assert.ok((await download.arrayBuffer()).byteLength > 0);
+    }
   }
 }
 

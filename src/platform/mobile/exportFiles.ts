@@ -92,6 +92,8 @@ function guessContentType(fileName: string, assetExt?: string | null): string {
       return 'image/svg+xml';
     case '.webp':
       return 'image/webp';
+    case '.ttf':
+      return 'font/ttf';
     case '.hbc':
       return 'application/javascript';
     default:

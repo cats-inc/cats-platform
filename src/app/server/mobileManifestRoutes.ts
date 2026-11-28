@@ -22,8 +22,7 @@ import {
 
 interface ExpoManifestAsset {
   key: string;
-  hash: string;
-  fileExtension: string | null;
+  fileExtension?: string;
   contentType: string;
   url: string;
 }
@@ -194,8 +193,9 @@ function buildExpoGoManifest(input: {
   context: MobileManifestRouteContext;
   platform: MobilePlatform;
   platformFiles: MobilePlatformFiles;
+  assets: ExpoManifestAsset[];
 }): ExpoUpdatesManifest {
-  const { context, platform, platformFiles } = input;
+  const { context, platform, platformFiles, assets } = input;
   const bundleUrl = buildAbsoluteUrl(
     context,
     buildBundlePathname(platform, platformFiles.bundle.fileName),
@@ -206,11 +206,11 @@ function buildExpoGoManifest(input: {
     createdAt: (context.dependencies.now?.() ?? new Date()).toISOString(),
     runtimeVersion: EXPO_GO_RUNTIME_VERSION,
     launchAsset: {
-      key: 'bundle',
+      key: platformFiles.bundle.fileName,
       contentType: 'application/javascript',
       url: bundleUrl,
     },
-    assets: [],
+    assets,
     metadata: {},
     extra: {
       catsDesktopBaseUrl: mobileOrigin(context),
@@ -230,6 +230,27 @@ function buildExpoGoManifest(input: {
       scopeKey: `@anonymous/${EXPO_GO_PROJECT_SLUG}-cats-desktop`,
     },
   };
+}
+
+async function collectExpoManifestAssets(
+  context: MobileManifestRouteContext,
+  platformFiles: MobilePlatformFiles,
+): Promise<ExpoManifestAsset[]> {
+  // Expo Go loads manifest assets into its local cache keyed by the Metro file hash.
+  // This also avoids Expo's development asset fallback, which hardcodes HTTP.
+  const available = await Promise.all(platformFiles.assets.map(async (asset) =>
+    await fileExists(asset.absolutePath) ? asset : null));
+  const assets = new Map<string, ExpoManifestAsset>();
+  for (const asset of available) {
+    if (!asset) continue;
+    assets.set(asset.hash, {
+      key: asset.hash,
+      ...(asset.ext ? { fileExtension: `.${asset.ext}` } : {}),
+      contentType: asset.contentType,
+      url: buildAbsoluteUrl(context, buildAssetPathname(asset.hash)),
+    });
+  }
+  return [...assets.values()];
 }
 
 async function handleExpoGoManifest(
@@ -260,6 +281,7 @@ async function handleExpoGoManifest(
       context,
       platform,
       platformFiles,
+      assets: await collectExpoManifestAssets(context, platformFiles),
     }),
     EXPO_MANIFEST_HEADERS,
   );

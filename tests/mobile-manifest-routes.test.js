@@ -210,10 +210,15 @@ test('mobile Expo Go manifest is served at the QR entrypoint', async () => {
     assert.equal(manifestResponse.headers.get('content-type'), 'application/expo+json');
     assert.equal(manifestResponse.headers.get('expo-protocol-version'), '0');
     assert.equal(manifest.runtimeVersion, 'exposdk:54.0.0');
-    assert.equal(manifest.launchAsset.key, 'bundle');
+    assert.equal(manifest.launchAsset.key, 'entry-android.hbc');
     assert.equal(manifest.launchAsset.contentType, 'application/javascript');
     assert.equal(manifest.launchAsset.url, `${baseUrl}/api/mobile/bundle/android/entry-android.hbc`);
-    assert.equal(manifest.assets.length, 0);
+    assert.deepEqual(manifest.assets, [{
+      key: 'assetandroidhash',
+      fileExtension: '.png',
+      contentType: 'image/png',
+      url: `${baseUrl}/api/mobile/assets/assetandroidhash`,
+    }]);
     assert.equal(manifest.extra.catsDesktopBaseUrl, baseUrl);
     assert.equal(manifest.extra.expoClient.slug, 'cats-mobile');
     assert.equal(manifest.extra.expoClient.extra.catsDesktopBaseUrl, baseUrl);
