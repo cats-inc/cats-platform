@@ -11,9 +11,14 @@ const buildRoot = join(projectRoot, 'build', 'mobile');
 const noticeName = /^(?:licen[cs]e|copying|notice)(?:[.-].*)?$/i;
 const fallbackLicenses = new Map([
   ['expo/expo', join(mobileRoot, 'licenses/expo.txt')],
-  ['facebook/react-native', join(mobileRoot, 'node_modules/react-native/LICENSE')],
-  ['radix-ui/primitives', join(mobileRoot, 'licenses/radix-ui.txt')],
+  ['react/react-native', join(mobileRoot, 'node_modules/react-native/LICENSE')],
+  ['react-navigation/standard-navigation', join(mobileRoot, 'licenses/standard-navigation.txt')],
 ]);
+
+function sourceMapPaths(map) {
+  if (Array.isArray(map.sources)) return map.sources;
+  return map.sections?.flatMap(({ map: section }) => sourceMapPaths(section)) ?? [];
+}
 
 function dependencyDirectory(source) {
   const parts = source.replaceAll('\\', '/').split('/');
@@ -59,8 +64,8 @@ async function main() {
     join(buildRoot, `${metadata.fileMetadata[platform].bundle.replaceAll('\\', '/')}.map`));
   const directories = new Set();
   for (const map of maps) {
-    const { sources } = JSON.parse(await readFile(map, 'utf8'));
-    for (const source of sources) {
+    const contents = JSON.parse(await readFile(map, 'utf8'));
+    for (const source of sourceMapPaths(contents)) {
       const directory = dependencyDirectory(source);
       if (directory) directories.add(directory);
     }

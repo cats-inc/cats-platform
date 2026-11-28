@@ -51,7 +51,7 @@ test('mobile manifest and bundle routes do not append product data or credential
 });
 
 async function seedMobileBundle(root: string): Promise<void> {
-  const iosBundlePath = path.join(root, '_expo', 'static', 'js', 'ios', 'entry-ios.hbc');
+  const iosBundlePath = path.join(root, '_expo', 'static', 'js', 'ios', 'entry-ios.js');
   await mkdir(path.dirname(iosBundlePath), { recursive: true });
   await writeFile(iosBundlePath, Buffer.from('console.log("cats mobile shell");'));
   await writeFile(
@@ -61,7 +61,7 @@ async function seedMobileBundle(root: string): Promise<void> {
       bundler: 'metro',
       fileMetadata: {
         ios: {
-          bundle: '_expo/static/js/ios/entry-ios.hbc',
+          bundle: '_expo/static/js/ios/entry-ios.js',
           assets: [],
         },
       },

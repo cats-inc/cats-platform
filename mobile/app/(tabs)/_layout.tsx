@@ -1,11 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tabs } from 'expo-router';
+import type { ColorValue } from 'react-native';
 
 import { useMobileLocale } from '../../src/renderer/hooks/useMobileLocale';
 import { colors, typography } from '../../src/renderer/theme';
 import { getMobileTabsCopy } from '../../../src/mobile/index.js';
 
-type TabIconProps = { color: string };
+type TabIconProps = { color: ColorValue };
 
 // Drive the rail off MaterialCommunityIcons so all five icons share
 // one stroke weight + one cross-platform glyph set. Earlier mix of
@@ -19,7 +20,7 @@ type MaterialCommunityIconName = React.ComponentProps<
 
 function tabIcon(name: MaterialCommunityIconName) {
   return ({ color }: TabIconProps) => (
-    <MaterialCommunityIcons name={name} size={22} color={color} />
+    <MaterialCommunityIcons name={name} size={22} color={typeof color === 'number' ? undefined : color ?? undefined} />
   );
 }
 

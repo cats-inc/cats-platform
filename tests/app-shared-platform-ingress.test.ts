@@ -51,12 +51,12 @@ test('real Platform router shares one public entry for Mobile and two Apps with 
   await mkdir(mobileRoot);
   await writeFile(path.join(mobileRoot, 'metadata.json'), JSON.stringify({
     fileMetadata: {
-      ios: { bundle: 'ios.hbc', assets: [{ path: 'icon-font', ext: 'ttf' }] },
-      android: { bundle: 'android.hbc', assets: [{ path: 'icon-font', ext: 'ttf' }] },
+      ios: { bundle: 'ios.js', assets: [{ path: 'icon-font', ext: 'ttf' }] },
+      android: { bundle: 'android.js', assets: [{ path: 'icon-font', ext: 'ttf' }] },
     },
   }));
-  await writeFile(path.join(mobileRoot, 'ios.hbc'), 'ios-bundle');
-  await writeFile(path.join(mobileRoot, 'android.hbc'), 'android-bundle');
+  await writeFile(path.join(mobileRoot, 'ios.js'), 'ios-bundle');
+  await writeFile(path.join(mobileRoot, 'android.js'), 'android-bundle');
   await writeFile(path.join(mobileRoot, 'icon-font'), 'font-bytes');
   const config = loadConfig({
     HOME: root, CATS_PLATFORM_DIR: path.join(root, 'platform'), CATS_AUTH_SESSION_SECRET: secret,
@@ -124,7 +124,7 @@ test('real Platform router shares one public entry for Mobile and two Apps with 
     const manifest = JSON.parse(manifestResponse.text);
     assert.equal(manifest.extra.catsDesktopBaseUrl, 'https://cats.example');
     assert.equal(manifest.extra.expoClient.extra.catsDesktopBaseUrl, 'https://cats.example');
-    assert.equal(manifest.launchAsset.url, `https://cats.example/api/mobile/bundle/${platform}/${platform}.hbc`);
+    assert.equal(manifest.launchAsset.url, `https://cats.example/api/mobile/bundle/${platform}/${platform}.js`);
     assert.equal((await send(new URL(manifest.launchAsset.url).pathname)).text, `${platform}-bundle`);
     assert.deepEqual(manifest.assets, [{
       key: 'icon-font',

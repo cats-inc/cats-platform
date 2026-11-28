@@ -94,8 +94,6 @@ function guessContentType(fileName: string, assetExt?: string | null): string {
       return 'image/webp';
     case '.ttf':
       return 'font/ttf';
-    case '.hbc':
-      return 'application/javascript';
     default:
       return 'application/octet-stream';
   }
@@ -130,7 +128,7 @@ export async function readMobileExportFiles(root: string): Promise<MobileExportF
     }
 
     const bundleFile = resolveMobileFile(root, platformMetadata.bundle);
-    if (!bundleFile) {
+    if (!bundleFile?.relativePath.endsWith('.js')) {
       continue;
     }
 

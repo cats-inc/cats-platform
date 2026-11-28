@@ -81,6 +81,9 @@ async function verifyPackagedRuntimeStartup(resourcesRoot, root, env, {
 }
 
 async function verifyExpoGoPairing(origin) {
+  const lock = JSON.parse(await readFile(new URL('../mobile/package-lock.json', import.meta.url), 'utf8'));
+  const expoMajor = lock.packages['node_modules/expo'].version.split('.')[0];
+  const sdkVersion = `${expoMajor}.0.0`;
   for (const platform of ['ios', 'android']) {
     const response = await fetch(origin, {
       headers: { accept: 'application/expo+json', 'expo-platform': platform },
@@ -89,12 +92,20 @@ async function verifyExpoGoPairing(origin) {
     assert.equal(response.status, 200, `Packaged Expo Go manifest for ${platform}: HTTP ${response.status}`);
     assert.match(response.headers.get('content-type') ?? '', /^application\/expo\+json/u);
     const manifest = await response.json();
+    assert.equal(manifest.runtimeVersion, `exposdk:${sdkVersion}`);
+    assert.equal(manifest.extra.expoClient.sdkVersion, sdkVersion);
+    assert.equal(manifest.extra.expoGo.developer, undefined);
+    assert.equal(manifest.extra.catsDesktopBaseUrl, origin);
     const bundleUrl = new URL(manifest.launchAsset.url);
     assert.equal(bundleUrl.origin, origin);
     assert.ok(bundleUrl.pathname.startsWith(`/api/mobile/bundle/${platform}/`));
     const bundle = await fetch(bundleUrl, { signal: AbortSignal.timeout(5_000) });
     assert.equal(bundle.status, 200, `Packaged Expo Go bundle for ${platform}: HTTP ${bundle.status}`);
-    assert.ok((await bundle.arrayBuffer()).byteLength > 0);
+    assert.ok(bundleUrl.pathname.endsWith('.js'), 'Expo Go requires a self-hosted JavaScript bundle');
+    const bundleBytes = Buffer.from(await bundle.arrayBuffer());
+    assert.ok(bundleBytes.length > 0);
+    assert.notEqual(bundleBytes.subarray(0, 8).toString('hex'), 'c61fbc03c103191f',
+      'Expo Go rejects self-hosted Hermes bytecode');
     assert.ok(manifest.assets.length > 0, `Packaged Expo Go manifest for ${platform} has no assets`);
     for (const asset of manifest.assets) {
       const url = new URL(asset.url);

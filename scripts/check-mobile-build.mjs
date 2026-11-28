@@ -26,7 +26,7 @@ export async function verifyMobileBuild(root = mobileBuildRoot) {
     const output = metadata?.fileMetadata?.[platform];
     const bundle = typeof output?.bundle === 'string' ? output.bundle.replaceAll('\\', '/') : '';
     if (!bundle.startsWith(`_expo/static/js/${platform}/`)
-        || !/\.(js|hbc)$/u.test(bundle)
+        || !bundle.endsWith('.js')
         || !Array.isArray(output.assets)) {
       throw new Error(`Missing or invalid Expo export metadata for ${platform}: ${root}`);
     }

@@ -322,8 +322,9 @@ npm run build:mobile:check
 
 That command installs mobile dependencies, runs the mobile boundary/typecheck
 validation, exports both iOS and Android bundles, and verifies that
-`build/mobile/metadata.json` plus Expo static bundle files exist. Expo SDK 54
-currently emits Hermes `.hbc` bundle files under `_expo/static/js/<platform>/`.
+`build/mobile/metadata.json` plus Expo static assets and both platform bundles
+exist. Desktop uses Expo SDK 58 and exports plain JavaScript under
+`_expo/static/js/<platform>/` for Expo Go's self-hosted update loader.
 When bumping `expo` in `mobile/package.json`, re-run `npm run build:mobile:check`
 and then run the real-device Mobile pairing smoke from PLAN-088 before shipping
 the desktop artifact.

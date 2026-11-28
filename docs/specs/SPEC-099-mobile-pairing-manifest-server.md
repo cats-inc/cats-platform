@@ -88,8 +88,9 @@ after setup.
     `expo-protocol-version` request headers and returns the
     manifest variant the client negotiates for.
   - `GET /api/mobile/bundle/{platform}/{fileName}` — returns the
-    platform bundle file listed in `metadata.json`. Expo SDK 54's
-    export can emit Hermes `.hbc` bundle files, not only `.js`.
+    platform JavaScript file listed in `metadata.json`. Expo Go SDK 58
+    requires plain JavaScript for self-hosted updates, so Desktop
+    exports with `--no-bytecode`.
     URLs are content-hash addressed: the file name encodes the
     bundle hash so the same URL is bit-for-bit immutable. The
     manifest's bundle-entry URL points at the current hash-addressed
@@ -228,7 +229,7 @@ after setup.
 
 - **NFR-1.** No new persistent state. The feature is stateless —
   bundle is on disk, manifest is computed per request.
-- **NFR-2.** Manifest format must align with Expo Go SDK 54. SDK
+- **NFR-2.** Manifest format must align with Expo Go SDK 58. SDK
   bumps require a re-export and a manual smoke test before
   release; protocol-changing SDK upgrades also require re-running
   the Phase 1 spike (FR-8 / FR-12 URL form).

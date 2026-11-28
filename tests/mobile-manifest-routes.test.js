@@ -37,8 +37,8 @@ function createRuntimeStub() {
 }
 
 async function seedMobileBundle(root) {
-  const iosBundlePath = path.join(root, '_expo', 'static', 'js', 'ios', 'entry-ios.hbc');
-  const androidBundlePath = path.join(root, '_expo', 'static', 'js', 'android', 'entry-android.hbc');
+  const iosBundlePath = path.join(root, '_expo', 'static', 'js', 'ios', 'entry-ios.js');
+  const androidBundlePath = path.join(root, '_expo', 'static', 'js', 'android', 'entry-android.js');
   const iosAssetPath = path.join(root, 'assets', 'assetioshash');
   const androidAssetPath = path.join(root, 'assets', 'assetandroidhash');
 
@@ -56,11 +56,11 @@ async function seedMobileBundle(root) {
       bundler: 'metro',
       fileMetadata: {
         ios: {
-          bundle: '_expo\\static\\js\\ios\\entry-ios.hbc',
+          bundle: '_expo\\static\\js\\ios\\entry-ios.js',
           assets: [{ path: 'assets\\assetioshash', ext: 'png' }],
         },
         android: {
-          bundle: '_expo\\static\\js\\android\\entry-android.hbc',
+          bundle: '_expo\\static\\js\\android\\entry-android.js',
           assets: [{ path: 'assets\\assetandroidhash', ext: 'png' }],
         },
       },
@@ -117,7 +117,7 @@ test('mobile pairing routes are hidden when the feature flag is off', async () =
         'expo-platform': 'ios',
       },
     });
-    const bundle = await fetch(`${baseUrl}/api/mobile/bundle/ios/entry-ios.hbc`);
+    const bundle = await fetch(`${baseUrl}/api/mobile/bundle/ios/entry-ios.js`);
 
     assert.equal(manifest.status, 404);
     assert.equal(expoGoManifest.status, 404);
@@ -129,8 +129,8 @@ test('release verification requires metadata and each referenced mobile file', a
   const { verifyMobileBuild } = await import('../scripts/check-mobile-build.mjs');
   const root = await mkdtemp(path.join(tmpdir(), 'cats-mobile-build-check-'));
   try {
-    const ios = '_expo/static/js/ios/entry.hbc';
-    const android = '_expo/static/js/android/entry.hbc';
+    const ios = '_expo/static/js/ios/entry.js';
+    const android = '_expo/static/js/android/entry.js';
     const asset = 'assets/icon';
     const metadata = {
       fileMetadata: { ios: { bundle: ios, assets: [{ path: 'assets\\icon' }] }, android: { bundle: android, assets: [] } },
@@ -163,7 +163,7 @@ test('mobile manifest diagnostics echo Expo headers and request-host asset URLs'
     const manifestResponse = await fetch(`${baseUrl}/api/mobile/manifest`, {
       headers: {
         'expo-platform': 'ios',
-        'expo-runtime-version': '54.0.0',
+        'expo-runtime-version': '58.0.0',
         'expo-protocol-version': '1',
       },
     });
@@ -174,15 +174,15 @@ test('mobile manifest diagnostics echo Expo headers and request-host asset URLs'
     assert.equal(manifest.schema, 'cats.mobilePairing.diagnostic.v1');
     assert.equal(manifest.generatedAt, '2026-04-30T00:00:00.000Z');
     assert.equal(manifest.platform, 'ios');
-    assert.equal(manifest.requestHeaders.expoRuntimeVersion, '54.0.0');
-    assert.equal(manifest.bundle.fileName, 'entry-ios.hbc');
-    assert.equal(manifest.bundle.url, `${baseUrl}/api/mobile/bundle/ios/entry-ios.hbc`);
+    assert.equal(manifest.requestHeaders.expoRuntimeVersion, '58.0.0');
+    assert.equal(manifest.bundle.fileName, 'entry-ios.js');
+    assert.equal(manifest.bundle.url, `${baseUrl}/api/mobile/bundle/ios/entry-ios.js`);
     assert.equal(manifest.assets[0].url, `${baseUrl}/api/mobile/assets/assetioshash`);
 
     const bundleResponse = await fetch(manifest.bundle.url);
     assert.equal(bundleResponse.status, 200);
     assert.equal(bundleResponse.headers.get('cache-control'), 'public, max-age=31536000, immutable');
-    assert.equal(bundleResponse.headers.get('content-type'), 'application/javascript');
+    assert.equal(bundleResponse.headers.get('content-type'), 'application/javascript; charset=utf-8');
     assert.equal(await bundleResponse.text(), 'ios-bundle');
 
     const assetResponse = await fetch(manifest.assets[0].url);
@@ -209,10 +209,10 @@ test('mobile Expo Go manifest is served at the QR entrypoint', async () => {
     assert.equal(manifestResponse.status, 200);
     assert.equal(manifestResponse.headers.get('content-type'), 'application/expo+json');
     assert.equal(manifestResponse.headers.get('expo-protocol-version'), '0');
-    assert.equal(manifest.runtimeVersion, 'exposdk:54.0.0');
-    assert.equal(manifest.launchAsset.key, 'entry-android.hbc');
+    assert.equal(manifest.runtimeVersion, 'exposdk:58.0.0');
+    assert.equal(manifest.launchAsset.key, 'entry-android.js');
     assert.equal(manifest.launchAsset.contentType, 'application/javascript');
-    assert.equal(manifest.launchAsset.url, `${baseUrl}/api/mobile/bundle/android/entry-android.hbc`);
+    assert.equal(manifest.launchAsset.url, `${baseUrl}/api/mobile/bundle/android/entry-android.js`);
     assert.deepEqual(manifest.assets, [{
       key: 'assetandroidhash',
       fileExtension: '.png',
@@ -224,6 +224,7 @@ test('mobile Expo Go manifest is served at the QR entrypoint', async () => {
     assert.equal(manifest.extra.expoClient.extra.catsDesktopBaseUrl, baseUrl);
     assert.equal(manifest.extra.expoGo.debuggerHost, new URL(baseUrl).host);
     assert.equal(manifest.extra.expoGo.mainModuleName, 'node_modules/expo-router/entry');
+    assert.equal(manifest.extra.expoGo.developer, undefined);
   });
 });
 

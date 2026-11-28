@@ -14,10 +14,12 @@
   as Tailscale Serve or Funnel. A reachable trusted overlay address is used
   when there is no HTTPS origin. The manifest keeps bundle and asset
   downloads and Mobile API calls on the origin the phone scanned.
-- The exports use Expo 54.0.34 and the existing mobile lockfile, SHA-256
-  `5ea90e14cafb91b3f634181b061fa562b97a59925169d92b68723dc4cf5a9163`.
-  The phone needs an Expo Go build for SDK 54.
-  [Expo Go version compatibility](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/)
+- Cats Mobile uses Expo 58.1.0 and React Native 0.88.1 for the current
+  Expo Go SDK 58. The mobile lockfile SHA-256 is
+  `36929a0b320d783cd9a23e45d7ec4e3e6f698761895d6cb0a96aad16b3b6014e`.
+  Desktop serves plain JavaScript and an Expo Updates manifest for a static
+  application. The phone needs Expo Go for SDK 58.
+  [Expo Go downloads](https://expo.dev/go)
 - Desktop includes main's first-run GitHub CLI installer recovery for macOS and
   Linux (cats-platform#503). The App SDK stays at 1.9.0. Updating from 0.18.0
   requires no state migration.
@@ -36,8 +38,10 @@
   unpacked target for both manifests, bundle downloads and referenced asset
   files and third-party notices, plus packaged startup, signatures, source
   receipts and update metadata.
-  The Expo checks cover the Desktop HTTP responses and files. Physical device
-  scanning requires a phone running a compatible Expo Go build.
+  Local Expo Go acceptance opened Cats Mobile in iOS simulator 58.0.7 over
+  HTTP and test HTTPS, and in Android emulator 58.0.6 over HTTP. Both used
+  isolated test profiles. The packaged checks verify both exports and the
+  Desktop responses that supply them.
 - Publication results are in the `v0.18.1` GitHub Release and its workflow run.
 
 ## 2026-11-17 — Platform npm and Desktop 0.18.0 standard preview: Clowders and Catteries, Linux dictation and dictation language

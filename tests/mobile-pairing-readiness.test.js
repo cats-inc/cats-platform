@@ -80,14 +80,14 @@ test('a partial Expo export cannot announce a ready pairing URL', async () => {
       },
     };
     await writeFile(path.join(root, 'metadata.json'), JSON.stringify({
-      fileMetadata: { ios: { bundle: 'ios.hbc' }, android: { bundle: 'android.hbc' } },
+      fileMetadata: { ios: { bundle: 'ios.js' }, android: { bundle: 'android.js' } },
     }));
-    await writeFile(path.join(root, 'ios.hbc'), 'ios');
+    await writeFile(path.join(root, 'ios.js'), 'ios');
     const incomplete = buildMobilePairingReadiness({ ...input, bundleAvailable: await hasMobilePairingBundles(root) });
     assert.equal(incomplete.pairingUrlStatus, 'bundle_unavailable');
     assert.equal(incomplete.pairingUrl, null);
 
-    await writeFile(path.join(root, 'android.hbc'), 'android');
+    await writeFile(path.join(root, 'android.js'), 'android');
     const complete = buildMobilePairingReadiness({ ...input, bundleAvailable: await hasMobilePairingBundles(root) });
     assert.equal(complete.pairingUrlStatus, 'ready');
     assert.equal(complete.pairingUrl, 'exp://192.168.1.25:8181');

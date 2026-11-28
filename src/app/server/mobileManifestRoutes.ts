@@ -66,10 +66,6 @@ interface ExpoUpdatesManifest {
     expoClient: ExpoClientManifest;
     expoGo: {
       debuggerHost: string;
-      developer: {
-        tool: string;
-        projectRoot: string;
-      };
       packagerOpts: {
         dev: boolean;
       };
@@ -93,8 +89,8 @@ const IMMUTABLE_HEADERS = {
   'Cache-Control': 'public, max-age=31536000, immutable',
 };
 const EXPO_GO_MANIFEST_PATHS = new Set(['/', '/manifest', '/index.exp']);
-const EXPO_GO_RUNTIME_VERSION = 'exposdk:54.0.0';
-const EXPO_GO_SDK_VERSION = '54.0.0';
+const EXPO_GO_SDK_VERSION = '58.0.0';
+const EXPO_GO_RUNTIME_VERSION = `exposdk:${EXPO_GO_SDK_VERSION}`;
 const EXPO_GO_PROJECT_SLUG = 'cats-mobile';
 const EXPO_GO_MAIN_MODULE_NAME = 'node_modules/expo-router/entry';
 const EXPO_MANIFEST_HEADERS = {
@@ -218,10 +214,6 @@ function buildExpoGoManifest(input: {
       expoClient: createExpoClientManifest(context),
       expoGo: {
         debuggerHost: new URL(mobileOrigin(context)).host,
-        developer: {
-          tool: 'expo-cli',
-          projectRoot: 'cats-platform/mobile',
-        },
         packagerOpts: {
           dev: false,
         },
