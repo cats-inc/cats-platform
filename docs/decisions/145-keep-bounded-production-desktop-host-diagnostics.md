@@ -44,6 +44,10 @@ Existing service logs rotated per launch but had no size bound within a run.
   writes. Readiness parsing and in-memory diagnostic callbacks receive the original
   stream, independent of truncation in the saved file. Log storage failure cannot
   prevent a service from starting. Do not duplicate raw service text into host.log.
+- Sidecar output can refresh the bootstrap snapshot while Desktop is idle. Reuse
+  the tray menu while its state and locale match, and update tooltip text
+  independently. Repeated menu construction on Electron 41.2.0 retains heap
+  allocations in the main process.
 - No execution-state format, UI contract, public API or version changes are
   required; existing diagnostic log history is subject to the new retention limit.
 
