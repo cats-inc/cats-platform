@@ -127,6 +127,7 @@ export function runDesktopTrayShowWindow(onShowWindow: () => Promise<void>): voi
 
 function buildDesktopTrayMenuTemplate(
   state: DesktopTrayMenuState,
+  locale: DesktopTrayLocale,
   options: Pick<
     CreateDesktopTrayControllerOptions,
     'onNavigate' | 'onRunAction' | 'onQuit' | 'canInteract'
@@ -134,7 +135,6 @@ function buildDesktopTrayMenuTemplate(
   >,
   showWindow: () => void,
 ): MenuItemConstructorOptions[] {
-  const locale = resolveDesktopTrayLocale();
   if (state.lockedLabel) {
     return [{
       label: state.lockedLabel,
@@ -264,7 +264,6 @@ export async function createDesktopTrayController(
 ): Promise<DesktopTrayController> {
   const icon = await createTrayIcon();
   const tray = new Tray(icon);
-  tray.setToolTip('Cats');
 
   const canInteract = () => options.canInteract?.() !== false;
   const showWindow = () => {
@@ -277,11 +276,11 @@ export async function createDesktopTrayController(
   const interactionPolicy = resolveDesktopTrayInteractionPolicy();
   let currentMenu: ElectronMenu | null = null;
 
-  const trayLifecycle = createGuardedTrayLifecycle<DesktopTrayMenuState>({
-    apply(state) {
-      tray.setToolTip(state.lockedTooltip ?? state.lockedLabel ?? state.tooltip ?? 'Cats');
+  const trayLifecycle = createGuardedTrayLifecycle({
+    applyTooltip: (tooltip) => tray.setToolTip(tooltip),
+    applyMenu(state, locale) {
       currentMenu = Menu.buildFromTemplate(
-        buildDesktopTrayMenuTemplate(state, options, showWindow),
+        buildDesktopTrayMenuTemplate(state, locale, options, showWindow),
       );
       if (interactionPolicy.contextMenuBinding === 'native-context-menu') {
         tray.setContextMenu(currentMenu);
@@ -294,7 +293,7 @@ export async function createDesktopTrayController(
   });
 
   const updateMenu = (state: DesktopTrayMenuState) => {
-    trayLifecycle.update(state);
+    trayLifecycle.update(state, resolveDesktopTrayLocale());
   };
 
   updateMenu({

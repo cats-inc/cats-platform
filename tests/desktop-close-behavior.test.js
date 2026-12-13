@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+import { createGuardedTrayLifecycle } from '../build/desktop/trayLifecycle.js';
+import { buildDesktopTrayQuittingMenuState } from '../build/desktop/trayMenu.js';
+
 test('desktop host routes window close through the tray only when the system tray preference is enabled', async () => {
   const source = await readFile(
     new URL('../desktop/host/main.ts', import.meta.url),
@@ -66,14 +69,21 @@ test('desktop host keeps tray locked while shutdown drains services', async () =
   assert.match(source, /app\.on\('activate', \(\) => \{[\s\S]*if \(shuttingDown\) \{[\s\S]*return;[\s\S]*void showMainWindow\(\);/u);
   assert.match(source, /canInteract: \(\) => !shuttingDown/u);
   assert.match(traySource, /if \(state\.lockedLabel\) \{[\s\S]*label: state\.lockedLabel,[\s\S]*enabled: false,[\s\S]*\};/u);
-  // Tray tooltip falls back through lockedTooltip → lockedLabel → tooltip →
-  // 'Cats'. The two locked entries come first on purpose: the ordinary tooltip
-  // carries download progress, and a shutdown that started mid-download must
-  // read as quitting rather than keep advertising a download it just drained.
-  assert.match(
-    traySource,
-    /tray\.setToolTip\(state\.lockedTooltip \?\? state\.lockedLabel \?\? state\.tooltip \?\? 'Cats'\);/u,
-  );
+  assert.match(traySource, /applyTooltip: \(tooltip\) => tray\.setToolTip\(tooltip\)/u);
+
+  // A shutdown during a download takes over the tooltip immediately.
+  const tooltips = [];
+  const lifecycle = createGuardedTrayLifecycle({
+    applyTooltip: (tooltip) => tooltips.push(tooltip),
+    applyMenu() {},
+    destroy() {},
+  });
+  const tooltip = 'Cats — Downloading Update… 50%';
+  const quitting = buildDesktopTrayQuittingMenuState('en');
+  lifecycle.update({ summary: 'Ready', setupCompleteAt: null, actions: [], products: [], tooltip }, 'en');
+  lifecycle.update({ ...quitting, tooltip }, 'en');
+  lifecycle.update({ ...quitting, lockedTooltip: undefined, tooltip }, 'en');
+  assert.deepEqual(tooltips, [tooltip, 'Cats — quitting', 'Quitting...']);
 });
 
 test('the update installer handoff locks the tray, drains, and prepares the exit', async () => {

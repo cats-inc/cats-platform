@@ -2,6 +2,37 @@
 
 > Operator-facing behavior changes and migration notes for Cats Platform.
 
+## 2026-12-13 — Desktop 0.18.2 standard preview fixes idle crashes
+
+- Desktop reuses its system tray menu when background service updates leave the
+  menu state and locale unchanged. This prevents repeated menu allocations from
+  exhausting the Electron main process heap while Cats is idle. Download progress
+  continues to update the tooltip independently.
+- In a macOS comparison with Electron 41.2.0, 12,000 identical tray updates grew
+  the original JavaScript heap from 3.46 MiB to 84.75 MiB after garbage collection.
+  The corrected controller stayed near 3.56 MiB.
+- Updating from Desktop 0.18.1 requires no state migration. The App SDK remains
+  at 1.9.0.
+- **Source selection:** cats-runtime@a1f898a2acf04d925171ae12d88b18cbe20538d7; main@a1f898a2acf04d925171ae12d88b18cbe20538d7.
+- Platform main at selection is `3f0195aa4de57a2109eed1ae0e8cb7914287ed6c`.
+  The release bundles Runtime 0.7.0, Usage 0.5.4 from the
+  [App lock](../config/desktop-apps.lock.json) and Agency 0.1.0 from the
+  [preview plugin lock](../config/desktop-plugins.lock.json). The
+  [feature pack lock](../config/desktop-feature-packs.lock.json) pins Linux
+  dictation 0.1.0. The mobile lockfile SHA-256 is
+  `36929a0b320d783cd9a23e45d7ec4e3e6f698761895d6cb0a96aad16b3b6014e`.
+  The shared UI tarball SHA-256 is
+  `363e784f2d0571522006797b01772be55384ecec4ae0bccb254eabd7b6783501`.
+- The standard preview runs from the frozen source on `release/v0.18.2` after
+  exact-source CI. macOS is expected to be signed and notarized, Windows unsigned
+  because a signing certificate is unavailable, and Linux signing is n/a.
+  Under this profile, 0.18.1 standard preview installs can self-update on macOS
+  with the same Developer ID team, on Windows without a publisher requirement,
+  and on Linux from the matching architecture feed.
+  The workflow verifies packaged startup, App activation, Mobile pairing,
+  source receipts and updater metadata before publication. Results are in the
+  `v0.18.2` GitHub Release and its workflow run.
+
 ## 2026-11-28 — Desktop 0.18.1 standard preview with local and remote Expo Go pairing
 
 - Desktop installers for macOS, Windows and Linux include the iOS and Android
