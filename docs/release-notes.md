@@ -2,6 +2,49 @@
 
 > Operator-facing behavior changes and migration notes for Cats Platform.
 
+## 2026-12-16 — Desktop 0.18.3 standard preview reduces idle CPU use
+
+- Runtime checks idle sessions less often, reuses summaries of unchanged Codex
+  logs and watches local Cursor stores for changes. The default scan interval
+  grows from five seconds to at most one minute for native stores and five
+  minutes for ACP agents. Active work and a visible Dashboard keep the short
+  interval. Explicit scan intervals still take precedence.
+- Before resetting, resuming or deleting an external session with stale activity
+  data, Runtime checks whether it is still idle. If it is active or its status
+  cannot be confirmed, the request returns HTTP 409. Refresh the session list
+  and retry once the session is idle.
+- Concurrent native npm checks with the same timeout share a package listing.
+  This reduces process launches when checking which tools are available.
+- When no session holds a standing grant, Desktop waits up to 25 seconds for
+  Runtime to notify it. A new grant wakes the waiting request immediately.
+  Active grants keep the 1.5-second refresh interval. Stop interrupts an idle
+  wait and checks the current grants before reporting success.
+- The source candidate launcher preserves the Wayland session type so Electron
+  can select native Wayland on GNOME Remote Login desktops.
+- Upgrading from 0.18.2 requires no profile or configuration migration.
+  The App SDK remains at 1.9.0.
+- **Source selection:** cats-runtime@fdb62d4f6bcc121f613d5e5513864d13c880751d; main@fdb62d4f6bcc121f613d5e5513864d13c880751d.
+- Platform main at selection is `3aadbc7b2ccf078c2de3521c83529423df84bf60`.
+  The bundled Runtime uses the 0.7.0 source line including cats-runtime#245.
+  The [App lock](../config/desktop-apps.lock.json) selects Usage 0.5.4,
+  the [preview plugin lock](../config/desktop-plugins.lock.json) selects
+  Agency 0.1.0 and the [feature pack lock](../config/desktop-feature-packs.lock.json)
+  pins Linux dictation 0.1.0 for x64 and arm64. The producer main revisions
+  reviewed at selection are cats-apps@06270bd9cefc64f02c19fa56811c593cda2d1300
+  and cats-plugins@75ea323acf580c4bc6f5ef3d13e370964849a7f5.
+  The mobile lockfile SHA-256 is
+  `36929a0b320d783cd9a23e45d7ec4e3e6f698761895d6cb0a96aad16b3b6014e`.
+  The shared UI tarball SHA-256 is
+  `363e784f2d0571522006797b01772be55384ecec4ae0bccb254eabd7b6783501`.
+- The standard preview runs from `release/v0.18.3` after CI passes on the
+  frozen commit. The expected trust is signed and notarized on macOS,
+  unsigned on Windows because no certificate is available, and n/a on Linux.
+  Standard preview installations of 0.18.2 can self-update on macOS with the
+  same Developer ID team, on Windows without a publisher requirement and on
+  Linux through the matching architecture feed. The workflow checks packaged
+  startup, App activation, Mobile pairing, source receipts and updater metadata.
+  The `v0.18.3` GitHub Release and its workflow run provide the verification results.
+
 ## 2026-12-13 — Desktop 0.18.2 standard preview fixes idle crashes
 
 - Desktop reuses its system tray menu when background service updates leave the
