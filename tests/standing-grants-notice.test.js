@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
+import { setImmediate as flush } from 'node:timers/promises';
 
 import {
   buildStandingGrantsNoticeHtml,
@@ -21,7 +22,8 @@ function fakeFetch(route) {
   const requests = [];
   const fetch = async (url, init) => {
     const parsed = new URL(url);
-    const entry = { origin: parsed.origin, path: parsed.pathname, method: init.method, headers: init.headers, body: init.body };
+    const entry = { origin: parsed.origin, path: parsed.pathname, search: parsed.search, signal: init.signal,
+      method: init.method, headers: init.headers, body: init.body };
     requests.push(entry);
     const next = await route(entry);
     if (next instanceof Error) throw next;
@@ -37,6 +39,123 @@ function watcher(route, extra = {}) {
     desktopKey: 'k'.repeat(40), onChange: (state) => changes.push(state), fetch: fake.fetch, ...extra });
   return { w, changes, requests: fake.requests };
 }
+
+const EMPTY = { status: 200, body: { version: 1, sessions: [] } };
+
+async function startWatcher(t, w) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(performance, 'now', () => 0);
+  t.after(() => w.dispose());
+  w.start();
+  await flush();
+  return async (ms = 1_500) => { t.mock.timers.tick(ms); await flush(); };
+}
+
+test('an empty snapshot waits for a grant, then reads active grants on the normal schedule', async (t) => {
+  let wake;
+  const { w, requests, changes } = watcher((r) => r.search
+    ? new Promise((resolve) => { wake = resolve; }) : EMPTY);
+  const tick = await startWatcher(t, w);
+  assert.deepEqual(requests.map((r) => r.search), ['']);
+  await tick();
+  await tick(10_000);
+  assert.deepEqual(requests.map((r) => r.search), ['', '?wait=grant'], 'only one read in flight');
+  wake({ status: 200, body: GRANTED });
+  await flush();
+  assert.equal(changes.at(-1).holders[0].sessionId, 'session-1');
+  await tick();
+  assert.equal(requests[2].search, '');
+  assert.deepEqual(w.current().holders, []);
+});
+
+test('an older Runtime that ignores wait is paced, and a failed wait retries with a plain read', async (t) => {
+  let fail = false;
+  let unreadable = 0;
+  const { w, requests } = watcher(() => fail ? new Error('down') : EMPTY, { onUnreadable: () => unreadable++ });
+  const tick = await startWatcher(t, w);
+  await tick();
+  await tick(1_499);
+  assert.equal(requests.length, 2);
+  fail = true;
+  await tick(1);
+  assert.equal(unreadable, 1);
+  fail = false;
+  await tick();
+  await tick();
+  assert.deepEqual(requests.map((r) => r.search), ['', '?wait=grant', '?wait=grant', '', '?wait=grant']);
+});
+
+test('Stop interrupts a pending wait and checks for a grant that has just arrived', async (t) => {
+  let held = false;
+  const { w, requests } = watcher((r) => {
+    if (r.search) return new Promise((_, reject) => {
+      r.signal.addEventListener('abort', () => reject(r.signal.reason), { once: true });
+    });
+    if (r.method === 'DELETE') { held = false; return { status: 200, body: { standingGrants: [] } }; }
+    if (r.method === 'POST') return { status: 200, body: {} };
+    return held ? { status: 200, body: GRANTED } : EMPTY;
+  });
+  const tick = await startWatcher(t, w);
+  await tick();
+  held = true;
+  const stopped = w.stop();
+  assert.equal(requests[1].signal.aborted, true);
+  assert.equal(await stopped, true);
+  assert.deepEqual(requests.map((r) => r.method), ['GET', 'GET', 'GET', 'DELETE', 'POST', 'GET']);
+  assert.deepEqual(w.current().holders, []);
+});
+
+test('disposing aborts the pending wait and ignores late replies without rescheduling', async (t) => {
+  let wake;
+  const { w, requests, changes } = watcher((r) => r.search
+    ? new Promise((resolve) => { wake = resolve; }) : EMPTY);
+  const tick = await startWatcher(t, w);
+  await tick();
+  w.dispose();
+  assert.equal(requests[1].signal.aborted, true);
+  wake({ status: 200, body: GRANTED });
+  await flush();
+  await tick();
+  assert.deepEqual(changes, []);
+  assert.equal(requests.length, 2);
+});
+
+test('a failing notice or log callback cannot prevent the next update', async (t) => {
+  const errors = t.mock.method(console, 'error', () => {});
+  let attempts = 0;
+  let down = true;
+  const { w } = watcher(() => down ? new Error('down') : { status: 200, body: GRANTED }, {
+    onUnreadable() { throw new Error('logger unavailable'); },
+    onChange() { if (++attempts === 1) throw new Error('window unavailable'); },
+  });
+  const tick = await startWatcher(t, w);
+  down = false;
+  await tick();
+  await tick();
+  assert.equal(attempts, 2);
+  assert.equal(errors.mock.callCount(), 2);
+});
+
+test('Stop requires a final readable snapshot and does not resume polling after disposal', async () => {
+  for (const dispose of [false, true]) {
+    let release;
+    let response = { status: 200, body: GRANTED };
+    const { w, requests } = watcher((r) => {
+      if (r.method === 'POST') return new Promise((resolve) => { release = resolve; });
+      if (r.method === 'DELETE') { response = EMPTY; return { status: 200, body: { standingGrants: [] } }; }
+      return response;
+    });
+    await w.poll();
+    const stopped = w.stop();
+    await w.poll();
+    assert.deepEqual(w.current().holders, []);
+    if (dispose) w.dispose();
+    response = new Error('down');
+    release({ status: 200, body: {} });
+    assert.equal(await stopped, false);
+    assert.equal(requests.filter((r) => r.method === 'GET').length, dispose ? 2 : 3);
+  }
+});
 
 test('the watcher reads Runtime directly, keeps known grants as unconfirmed when a read fails, never clears them', async () => {
   let runtimeUp = true;

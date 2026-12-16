@@ -61,39 +61,73 @@ export function createStandingGrantsWatcher(options: {
   let last = JSON.stringify(state);
   let timer: NodeJS.Timeout | null = null;
   let polling: Promise<void> | null = null;
+  let pendingRead: AbortController | undefined;
+  let generation = 0;
+  let started = false;
   let reportedUnreadable = false;
 
   const publish = (next: StandingGrantsState) => {
     const serialized = JSON.stringify(next);
     state = next;
     if (serialized === last) return;
-    last = serialized;
-    options.onChange(next);
+    // A failed notice update must not stop monitoring or suppress the next attempt.
+    try {
+      options.onChange(next);
+      last = serialized;
+    } catch {
+      last = '';
+      console.error('[desktop] Could not update the standing grants notice.');
+    }
   };
-  const runtime = (path: string, method: 'GET' | 'POST' | 'DELETE') => fetchImpl(new URL(path, options.runtimeBaseUrl), {
-    method, redirect: 'error', signal: AbortSignal.timeout(3_000), cache: 'no-store',
+  const runtime = (path: string, method: 'GET' | 'POST' | 'DELETE', signal = AbortSignal.timeout(3_000)) => fetchImpl(new URL(path, options.runtimeBaseUrl), {
+    method, redirect: 'error', signal, cache: 'no-store',
     headers: options.runtimeKey ? { authorization: `Bearer ${options.runtimeKey}` } : {},
   });
 
   /** One read at a time; a caller that needs a read started after now uses `freshPoll`. */
-  function poll(): Promise<void> {
-    polling ??= (async () => {
+  function poll(waitIfEmpty = false): Promise<void> {
+    if (polling) return polling;
+    const read = new AbortController();
+    pendingRead = read;
+    const wait = waitIfEmpty && !state.holders.length && !reportedUnreadable;
+    polling = (async () => {
       try {
-        const response = await runtime(RUNTIME_GRANTS_PATH, 'GET');
+        const response = await runtime(RUNTIME_GRANTS_PATH + (wait ? '?wait=grant' : ''), 'GET',
+          AbortSignal.any([read.signal, AbortSignal.timeout(wait ? 28_000 : 3_000)]));
         if (!response.ok) throw new Error(`Runtime grants answered ${response.status}`);
-        publish({ holders: parseHolders(await response.json()), unconfirmed: false });
+        const holders = parseHolders(await response.json());
+        if (read.signal.aborted) return;
+        publish({ holders, unconfirmed: false });
         reportedUnreadable = false;
       } catch {
+        if (read.signal.aborted) return;
         // Unknown is not "none": keep what was shown, and say it is unconfirmed.
         publish({ holders: state.holders, unconfirmed: state.holders.length > 0 });
-        if (!state.holders.length && !reportedUnreadable) { reportedUnreadable = true; options.onUnreadable?.(); }
+        if (!state.holders.length && !reportedUnreadable) {
+          reportedUnreadable = true;
+          try { options.onUnreadable?.(); }
+          catch { console.error('[desktop] Could not report unreadable standing grants.'); }
+        }
       }
-    })().finally(() => { polling = null; });
+    })().finally(() => { polling = null; pendingRead = undefined; });
     return polling;
   }
   async function freshPoll(): Promise<void> {
+    const run = generation;
+    pendingRead?.abort();
     await polling?.catch(() => undefined);
-    await poll();
+    if (run === generation) await poll();
+  }
+
+  // A new Runtime wakes the idle request on the first grant. A Runtime that
+  // answers immediately still gets at most one automatic read per interval.
+  async function cycle(run: number, waitIfEmpty: boolean) {
+    const begin = performance.now();
+    await poll(waitIfEmpty);
+    if (run !== generation) return;
+    const delay = Math.max(0, (options.intervalMs ?? 1_500) - (performance.now() - begin));
+    timer = setTimeout(() => { void cycle(run, true); }, delay);
+    timer.unref();
   }
 
   /**
@@ -102,8 +136,11 @@ export function createStandingGrantsWatcher(options: {
    * cancels the sessions instead. Returns whether Runtime confirmed every revoke; 404 counts.
    */
   async function stop(): Promise<boolean> {
+    const run = generation;
+    if (!state.holders.length) await freshPoll();
+    if (run !== generation) return false;
     const sessionIds = state.holders.map((holder) => holder.sessionId);
-    if (!sessionIds.length) { await freshPoll(); return !state.unconfirmed; }
+    if (!sessionIds.length) return !reportedUnreadable && !state.unconfirmed;
     const revoke = Promise.all(sessionIds.map(async (id) => {
       try {
         const response = await runtime(`/sessions/${encodeURIComponent(id)}/interactions/grants`, 'DELETE');
@@ -126,9 +163,10 @@ export function createStandingGrantsWatcher(options: {
       }
     })();
     const [confirmed] = await Promise.all([revoke, cancel]);
+    if (run !== generation) return false;
     await freshPoll();
     // Confirmed by Runtime: every revoke answered, and a read after them lists none of the stopped sessions.
-    return confirmed.every(Boolean) && !state.unconfirmed
+    return run === generation && confirmed.every(Boolean) && !reportedUnreadable && !state.unconfirmed
       && !state.holders.some((holder) => sessionIds.includes(holder.sessionId));
   }
 
@@ -138,13 +176,15 @@ export function createStandingGrantsWatcher(options: {
     stop,
     current: () => state,
     start() {
-      if (timer) return;
-      timer = setInterval(() => { void poll(); }, options.intervalMs ?? 1_500);
-      timer.unref();
-      void poll();
+      if (started) return;
+      started = true;
+      void cycle(++generation, false);
     },
     dispose() {
-      if (timer) clearInterval(timer);
+      started = false;
+      generation++;
+      pendingRead?.abort();
+      if (timer) clearTimeout(timer);
       timer = null;
     },
   };
