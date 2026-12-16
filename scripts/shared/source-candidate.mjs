@@ -10,8 +10,9 @@ const readJson = async filename => JSON.parse(await readFile(filename, 'utf8'));
 export function candidateEnvironment(base) {
   // Keep OS/session essentials, never inherited provider tokens, Node injection,
   // Cats endpoints, config overrides or the controller's selected provider state.
+  // XDG_SESSION_TYPE keeps Electron on native Wayland; without it, it falls back to X11.
   return Object.fromEntries(Object.entries(base).filter(([key, value]) => value !== undefined
-    && /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|SYSTEMDRIVE|PROGRAMFILES(?:\(X86\))?|PROGRAMDATA|HOME|USERPROFILE|HOMEDRIVE|HOMEPATH|APPDATA|LOCALAPPDATA|TEMP|TMP|TMPDIR|DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_(?:RUNTIME_DIR|CONFIG_HOME|DATA_HOME|STATE_HOME|CACHE_HOME)|LANG|LC_.*)$/iu.test(key)));
+    && /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|SYSTEMDRIVE|PROGRAMFILES(?:\(X86\))?|PROGRAMDATA|HOME|USERPROFILE|HOMEDRIVE|HOMEPATH|APPDATA|LOCALAPPDATA|TEMP|TMP|TMPDIR|DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_(?:SESSION_TYPE|RUNTIME_DIR|CONFIG_HOME|DATA_HOME|STATE_HOME|CACHE_HOME)|LANG|LC_.*)$/iu.test(key)));
 }
 
 export function within(root, child) {

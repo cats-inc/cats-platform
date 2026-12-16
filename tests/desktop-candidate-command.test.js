@@ -40,6 +40,9 @@ test('candidate command validates options and strips inherited controller/creden
     CATS_RUNTIME_BASE_URL: 'http://remote', CATS_PLATFORM_DIR: '/real', OPENAI_API_KEY: 'secret',
     ANTHROPIC_API_KEY: 'secret', NODE_OPTIONS: '--require unsafe', ELECTRON_RUN_AS_NODE: '1',
     CODEX_HOME: '/real/provider' }), { PATH: '/bin', HOME: '/home/user', DISPLAY: ':1' });
+  // Electron picks native Wayland from XDG_SESSION_TYPE; without it, it falls back to X11.
+  const wayland = { DISPLAY: ':1', WAYLAND_DISPLAY: 'wayland-0', XDG_SESSION_TYPE: 'wayland' };
+  assert.deepEqual(candidateEnvironment(wayland), wayland);
 });
 
 test('source snapshot accepts a non-Git parent, includes edits and excludes ignored/private state', async (t) => {
