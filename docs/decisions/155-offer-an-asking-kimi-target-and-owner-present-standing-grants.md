@@ -150,6 +150,10 @@ implementation only. It does not authorize a release, a Runtime repin or a versi
      - The host reads Runtime's `GET /interactions/grants` directly. It therefore still finds
        grants while Platform is down, or held by orphan sessions Platform no longer
        references.
+     - The first read is immediate. After an empty result, the host requests
+       `?wait=grant` so Runtime can wake it on a new grant or after 25 seconds.
+       Active grants and older Runtimes that answer immediately keep the 1.5-second
+       cadence. Stop interrupts an idle wait to get a fresh snapshot.
      - When it cannot read them, it keeps showing the notice, marked unconfirmed, rather than
        clearing it.
    - **Hotkey.** The host registers `CommandOrControl+Alt+Shift+D` only while grants exist.
