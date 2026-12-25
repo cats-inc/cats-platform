@@ -2,6 +2,52 @@
 
 > Operator-facing behavior changes and migration notes for Cats Platform.
 
+## 2026-12-25 — Desktop 0.18.4 standard preview limits background agent launches
+
+- Runtime starts a configured ACP agent, such as Devin, each time it lists that
+  agent's sessions in the background. In 0.18.3 a visible Runtime Dashboard
+  repeated this as often as every five seconds, up to 720 launches an hour for
+  each agent, and Devin keeps a log file for every launch. Background listings
+  of an agent are now at least one minute apart, also while the Dashboard is
+  visible or an external session is active.
+- While idle, the gap between agent listings grows to 30 minutes instead of
+  five. The startup listing and the Dashboard's Scan action still run
+  immediately. Native CLI stores such as Cursor keep the 0.18.3 intervals, and
+  explicit scan intervals still take precedence.
+- Agent sessions started outside Cats can take about a minute to appear while
+  the Dashboard is visible and about 30 minutes while idle. Between listings, a
+  session that is active outside Cats can show as inactive.
+- Before resetting, resuming, deleting or waking an external session with stale
+  activity data, Runtime still checks whether it is idle. For an agent session
+  this check usually launches the agent once, so the action can take a little
+  longer. If the session is active or cannot be confirmed, the action is
+  refused. Refresh the session list and retry once the session is idle.
+- Cats does not remove logs that Devin has already written. On Linux they are in
+  `~/.local/share/devin/cli/logs`.
+- Upgrading from 0.18.3 requires no profile or configuration migration.
+  The App SDK remains at 1.9.0.
+- **Source selection:** cats-runtime@06c95af0c8fd25c8d9ba2a24f205454a25571835; main@06c95af0c8fd25c8d9ba2a24f205454a25571835.
+- Platform main at selection is `0921a2354b66b0d5674806ab1f3dc87e917bf5b2`.
+  The bundled Runtime uses the 0.7.0 source line including cats-runtime#246.
+  The [App lock](../config/desktop-apps.lock.json) selects Usage 0.5.4,
+  the [preview plugin lock](../config/desktop-plugins.lock.json) selects
+  Agency 0.1.0 and the [feature pack lock](../config/desktop-feature-packs.lock.json)
+  pins Linux dictation 0.1.0 for x64 and arm64. The producer main revisions
+  reviewed at selection are cats-apps@06270bd9cefc64f02c19fa56811c593cda2d1300
+  and cats-plugins@75ea323acf580c4bc6f5ef3d13e370964849a7f5.
+  The mobile lockfile SHA-256 is
+  `36929a0b320d783cd9a23e45d7ec4e3e6f698761895d6cb0a96aad16b3b6014e`.
+  The shared UI tarball SHA-256 is
+  `363e784f2d0571522006797b01772be55384ecec4ae0bccb254eabd7b6783501`.
+- The standard preview runs from `release/v0.18.4` after CI passes on the
+  frozen commit. The expected trust is signed and notarized on macOS,
+  unsigned on Windows because no certificate is available, and n/a on Linux.
+  Standard preview installations of 0.18.3 can self-update on macOS with the
+  same Developer ID team, on Windows without a publisher requirement and on
+  Linux through the matching architecture feed. The workflow checks packaged
+  startup, App activation, Mobile pairing, source receipts and updater metadata.
+  The `v0.18.4` GitHub Release and its workflow run provide the verification results.
+
 ## 2026-12-16 — Desktop 0.18.3 standard preview reduces idle CPU use
 
 - Runtime checks idle sessions less often, reuses summaries of unchanged Codex
