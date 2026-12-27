@@ -2,6 +2,73 @@
 
 > Operator-facing behavior changes and migration notes for Cats Platform.
 
+## 2026-12-27 — Desktop 0.18.5 standard preview refreshes the model lists of eight CLIs
+
+- The model lists of eight CLIs match the versions checked on 2026-12-26:
+  Codex 0.180.0, Claude Code 2.1.358, Antigravity 1.6.4, Grok 1.0.116,
+  Muse 1.5.5, Kimi Code 2.11.0, GitHub Copilot 1.0.129 (Copilot Pro) and
+  Cursor 2026.12.23. Grok's models are unchanged.
+  - Codex adds GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol. GPT-6.3 Astra
+    is now first in its list.
+  - Claude's `opus` and `sonnet` run Opus 5.6 and Sonnet 5.6 from Claude Code
+    2.1.354 on. An older Claude Code runs an earlier model under those names,
+    5.5 just before that version. Opus 5.5 and Sonnet 5.5 are separate entries.
+  - Antigravity adds Gemini Neon, Gemini Carbon, Gemini Helium and two
+    Orchestrators. Gemini Neon is now first in its list.
+  - Muse adds muse-ember-1.1, and Kimi Code adds K3.2 Flash.
+  - Copilot adds five models, and its default is now GPT-5.6 Luna.
+  - Cursor adds fourteen model families.
+- An older CLI can refuse a new model. Update the CLI if that happens.
+- **Some saved models must be chosen again.** Fourteen entries that these CLIs
+  no longer offer are gone from the lists, and Cursor's Gemini Carbon, Gemini
+  Hydrogen, Gemini Argon and Claude Opus 4.8 have new entry IDs. Desktop does
+  not replace the model saved for a Cat or an existing chat. If one still has
+  one of these, a new session does not start and the message names the model.
+  Choose a listed model there. A new chat that remembered one of these starts
+  from the provider's default model instead. The removed entries are:
+  - Codex GPT-5.6-Sol and GPT-5.6-Terra, and Claude Sonnet 4.6;
+  - Antigravity Gemini 4 Argon, which was first in its list, Orchestrator
+    (Argon), Gemini 3.8 Flash and GPT-OSS 120B;
+  - Copilot GPT-5.6 Terra, which was its default, Gemini 3.8 Flash, Grok 4.6,
+    MAI-Code-1.1-Flash and Kimi K3;
+  - Cursor Claude Sonnet 4.5 and GPT-5 Mini.
+- Antigravity images now use Gemini Helium, because Antigravity 1.6.4 refuses
+  the earlier Gemini 3.8 Flash. An older Antigravity CLI may not know Gemini
+  Helium. Update it before you make images.
+- A Cat image permission that uses Antigravity stops until you renew it: open
+  the Cat's image settings, check the image provider and select Save
+  permission. The card now says when this is needed. Before this version,
+  such a permission could not be saved again without first choosing another
+  provider. In Studio, make a new image instead of repeating one made with
+  the earlier model.
+- The listed models were not run one by one. Gemini Helium made two test
+  images before the final change to how Runtime reads Antigravity's events.
+  That change was checked with recorded events and tests only.
+- Upgrading from 0.18.4 requires no profile or configuration migration.
+  The App SDK remains at 1.9.0.
+- **Source selection:** cats-runtime@070817d4d802d174424cd8e2d8531b4f0bcaa1b3; main@070817d4d802d174424cd8e2d8531b4f0bcaa1b3.
+- Platform main at selection is `b4eab5dadcda766a4cc034b6acb1a38083be82eb`.
+  The release adds the image permission fix and this version change to it.
+  The bundled Runtime uses the 0.7.0 source line including cats-runtime#247.
+  The [App lock](../config/desktop-apps.lock.json) selects Usage 0.5.4,
+  the [preview plugin lock](../config/desktop-plugins.lock.json) selects
+  Agency 0.1.0 and the [feature pack lock](../config/desktop-feature-packs.lock.json)
+  pins Linux dictation 0.1.0 for x64 and arm64. The producer main revisions
+  reviewed at selection are cats-apps@06270bd9cefc64f02c19fa56811c593cda2d1300
+  and cats-plugins@75ea323acf580c4bc6f5ef3d13e370964849a7f5.
+  The mobile lockfile SHA-256 is
+  `36929a0b320d783cd9a23e45d7ec4e3e6f698761895d6cb0a96aad16b3b6014e`.
+  The shared UI tarball SHA-256 is
+  `363e784f2d0571522006797b01772be55384ecec4ae0bccb254eabd7b6783501`.
+- The standard preview runs from `release/v0.18.5` after CI passes on the
+  frozen commit. The expected trust is signed and notarized on macOS,
+  unsigned on Windows because no certificate is available, and n/a on Linux.
+  Standard preview installations of 0.18.4 can self-update on macOS with the
+  same Developer ID team, on Windows without a publisher requirement and on
+  Linux through the matching architecture feed. The workflow checks packaged
+  startup, App activation, Mobile pairing, source receipts and updater metadata.
+  The `v0.18.5` GitHub Release and its workflow run provide the verification results.
+
 ## 2026-12-25 — Desktop 0.18.4 standard preview limits background agent launches
 
 - Runtime starts a configured ACP agent, such as Devin, each time it lists that
