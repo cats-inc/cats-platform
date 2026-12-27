@@ -71,6 +71,26 @@ test('platform auth login requires an allowlisted browser origin', async (t) => 
   assert.equal(errorCode(crossSite.payload), 'E_FORBIDDEN');
 });
 
+test('Desktop can sign back in on loopback after enabling LAN pairing', async (t) => {
+  const store = await createSeededStore();
+  const server = createTestServer(store, { CATS_HOST: '0.0.0.0', CATS_PORT: '8181' });
+  await listen(server);
+  t.after(() => server.close());
+
+  const login = (origin: string) => request(server, '/api/auth/login', {
+    method: 'POST',
+    origin,
+    secFetchSite: 'same-origin',
+    body: { identifier: 'owner@example.test', password: 'correct-password' },
+  });
+  assert.equal((await login('http://192.168.1.25:8181')).status, 403);
+  assert.equal((await login('http://127.0.0.1:8182')).status, 403);
+  const desktop = await login('http://127.0.0.1:8181');
+  assert.equal(desktop.status, 200);
+  assert.equal(desktop.payload?.authenticated, true);
+  assert.match(desktop.setCookie ?? '', /cats_session=/u);
+});
+
 test('platform auth login ignores untrusted forwarded origin headers', async (t) => {
   const store = await createSeededStore();
   const server = createTestServer(store, {
