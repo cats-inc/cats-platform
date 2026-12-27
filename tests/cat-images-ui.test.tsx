@@ -69,6 +69,56 @@ test('a stale Telegram grant can be explicitly saved again without changing its 
   await waitFor(() => assert.match(view.container.querySelector('.toast')?.textContent ?? '', /Image permission saved/));
 });
 
+const upgradedPolicy = { revision: 3, enabled: true, manual: true, proactive: true, targetId: 'grok/native',
+  profileId: 'grok-generate', profileRevision: '1', agentConfigId: 'grok-agent', bindingId: 'cat-bot',
+  dailyLimit: 2, totalLimit: 10, minIntervalMinutes: 60, timeZone: 'UTC', expiresAt: '2030-01-01T00:00:00.000Z' };
+const upgradedCapabilities = { ...initial.capabilities, revision: 'r2', profiles: [{ ...initial.capabilities.profiles[0]!, revision: 2,
+  agentConfigs: [{ id: 'grok-agent-2', model: 'grok-next', effort: 'high' }] }] };
+
+test('a permission for a replaced image model is renewed only by the owner, even with a single provider', async t => {
+  const originalFetch = globalThis.fetch; const writes: Array<Record<string, unknown>> = [];
+  let policy = upgradedPolicy;
+  globalThis.fetch = (async (_url, input) => {
+    if (input?.method === 'PUT') {
+      const saved = JSON.parse(String(input.body)); writes.push(saved); policy = { ...saved, revision: 4 };
+    }
+    return json({ ...initial, policy, capabilities: upgradedCapabilities });
+  }) as typeof fetch;
+  t.after(() => { cleanup(); globalThis.fetch = originalFetch; resetTestDom(); });
+  const view = render(<I18nProvider locale="en"><CatImagePolicyCard catId="cat-one" /></I18nProvider>);
+  await waitFor(() => view.getByText(/This provider’s image model settings changed/));
+  assert.ok(view.getByRole('option', { name: 'grok/native · grok-next' }));
+  const save = view.getByRole('button', { name: 'Save permission' }) as HTMLButtonElement;
+  assert.equal(save.disabled, false);
+  assert.deepEqual(writes, [], 'loading the card must never renew the permission');
+  fireEvent.click(save);
+  await waitFor(() => assert.deepEqual(writes, [{ ...upgradedPolicy, profileRevision: '2', agentConfigId: 'grok-agent-2' }]));
+  await waitFor(() => assert.equal(view.queryByText(/This provider’s image model settings changed/), null));
+  assert.equal((view.getByRole('button', { name: 'Save permission' }) as HTMLButtonElement).disabled, true);
+});
+
+test('an edit made before the provider list arrives still saves the offered image model', async t => {
+  const originalFetch = globalThis.fetch; const originalInterval = globalThis.setInterval;
+  const writes: Array<Record<string, unknown>> = []; let capabilities: typeof upgradedCapabilities | null = null;
+  let poll: (() => void) | undefined;
+  globalThis.setInterval = ((run: () => void, delay: number, ...rest: unknown[]) => {
+    if (delay === 10000) { poll = run; return 0; }
+    return originalInterval(run, delay, ...rest);
+  }) as typeof setInterval;
+  globalThis.fetch = (async (_url, input) => {
+    if (input?.method === 'PUT') writes.push(JSON.parse(String(input.body)));
+    return json({ ...initial, policy: upgradedPolicy, capabilities });
+  }) as typeof fetch;
+  t.after(() => { cleanup(); globalThis.fetch = originalFetch; globalThis.setInterval = originalInterval; resetTestDom(); });
+  const view = render(<I18nProvider locale="en"><CatImagePolicyCard catId="cat-one" /></I18nProvider>);
+  await waitFor(() => view.getByLabelText('Generation attempts per day'));
+  fireEvent.change(view.getByLabelText('Generation attempts per day'), { target: { value: '5' } });
+  capabilities = upgradedCapabilities; poll!();
+  await waitFor(() => view.getByText(/This provider’s image model settings changed/));
+  fireEvent.click(view.getByRole('button', { name: 'Save permission' }));
+  await waitFor(() => assert.deepEqual(writes, [{ ...upgradedPolicy, dailyLimit: 5, profileRevision: '2', agentConfigId: 'grok-agent-2' }]));
+});
+
 test('an uncertain delivery needs owner confirmation and retries only the original image ID', async t => {
   const originalFetch = globalThis.fetch; const originalConfirm = window.confirm;
   const posts: string[] = []; let confirm = false;

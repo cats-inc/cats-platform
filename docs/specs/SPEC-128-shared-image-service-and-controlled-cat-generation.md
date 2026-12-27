@@ -201,6 +201,9 @@ path or delivery destination.
   resolved by the host; unknown fields are rejected. A partial policy update keeps the
   original binding, and a disabled / invalid account or a removed management role loses
   subsequent execution / outbound rights.
+- A policy names the exact profile revision it allowed. When Runtime raises that revision, for
+  example for a new image model, the policy stops with `image_profile_unavailable`. The card says so
+  and offers the current revision; only the owner's save renews the permission.
 - A job is first durably held, and released only by a successful turn receipt; a lost ack
   recovers only through the host active-turn gate and Runtime's explicit
   `turnInFlight=false` or a definite session 404. Runtime hands off only its own idle source,
