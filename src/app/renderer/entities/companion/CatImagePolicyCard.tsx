@@ -26,8 +26,16 @@ async function json(response: Response): Promise<Status> {
   if (!response.ok) throw new Error('image_policy_unavailable');
   return response.json() as Promise<Status>;
 }
+/** A permission names the exact profile revision it allowed. Runtime raises that revision when it changes the
+ *  provider's image model or its settings, and the old one cannot be saved again. Returns the policy with the offered revision. */
+function withOfferedProfile(policy: Policy, capabilities: CatsImageCapabilitiesV2 | null): Policy {
+  const profile = capabilities?.profiles.find(row => row.id === policy.profileId && row.targetIds.includes(policy.targetId));
+  const config = profile?.agentConfigs.find(row => row.id === policy.agentConfigId) ?? profile?.agentConfigs[0];
+  if (!profile || !config || (String(profile.revision) === policy.profileRevision && config.id === policy.agentConfigId)) return policy;
+  return { ...policy, profileRevision: String(profile.revision), agentConfigId: config.id };
+}
 function draftFor(status: Status): Policy {
-  if (status.policy) return { ...status.policy };
+  if (status.policy) return { ...withOfferedProfile(status.policy, status.capabilities) };
   const profile = status.capabilities?.profiles[0];
   return { revision: 0, enabled: false, manual: true, proactive: false,
     targetId: profile?.targetIds[0] ?? '', profileId: profile?.id ?? '', profileRevision: String(profile?.revision ?? ''),
@@ -54,7 +62,7 @@ export function CatImagePolicyCard({ catId }: { catId: string }) {
       if (next.capabilities) retainedCapabilities.current = next.capabilities;
       const retained = { ...next, capabilities: retainedCapabilities.current };
       setStatus(retained);
-      if (!dirty.current) setDraft(draftFor(retained));
+      setDraft(previous => dirty.current && previous ? withOfferedProfile(previous, retained.capabilities) : draftFor(retained));
       loadFailed.current = false;
     } catch {
       if (!signal?.aborted && !loadFailed.current) { showToast(t(messageKeys.catImagesLoadError)); loadFailed.current = true; }
@@ -95,6 +103,9 @@ export function CatImagePolicyCard({ catId }: { catId: string }) {
     catch { showToast(t(messageKeys.catImagesSaveError)); }
     finally { setSaving(false); }
   }
+  // Only the owner's save renews the permission; loading the card never does.
+  const requiresProfileConfirmation = Boolean(status?.policy?.enabled
+    && withOfferedProfile(status.policy, status.capabilities) !== status.policy);
   const phases = {
     submitting: messageKeys.catImagesQueued, running: messageKeys.catImagesGenerating, collecting: messageKeys.catImagesGenerating,
     succeeded: messageKeys.catImagesWaitingDelivery, failed: messageKeys.catImagesGenerationFailed, cancelling: messageKeys.catImagesCancelling,
@@ -110,6 +121,7 @@ export function CatImagePolicyCard({ catId }: { catId: string }) {
     {!status || !draft ? <p role="status">{t(messageKeys.catImagesLoading)}</p> : <>
       {!status.ready ? <p>{t(messageKeys.catImagesReadinessHint)}</p> : null}
       {status.requiresBindingConfirmation ? <p>{t(messageKeys.catImagesBindingChanged)}</p> : null}
+      {requiresProfileConfirmation ? <p>{t(messageKeys.catImagesProfileChanged)}</p> : null}
       <label className="companionFormRow"><span>{t(messageKeys.catImagesEnabled)}</span>
         <input type="checkbox" checked={draft.enabled} disabled={saving || (!status.ready && !draft.enabled)} onChange={event => update('enabled', event.target.checked)} /></label>
       <label className="companionFormRow"><span>{t(messageKeys.catImagesManual)}</span>
@@ -140,7 +152,7 @@ export function CatImagePolicyCard({ catId }: { catId: string }) {
         value={localDateTime(draft.expiresAt)} disabled={saving} onChange={event => update('expiresAt', event.target.value ? new Date(event.target.value).toISOString() : '')} /></label>
       {status.budget && status.policy ? <p>{t(messageKeys.catImagesBudget, { daily: status.budget.dailyUsed, dailyLimit: status.policy.dailyLimit,
         total: status.budget.totalUsed, totalLimit: status.policy.totalLimit })}</p> : null}
-      <button type="button" className="companionActionButton" disabled={saving || (!dirty.current && !status.requiresBindingConfirmation) || (!status.ready && !status.policy)} onClick={() => { void save(); }}>
+      <button type="button" className="companionActionButton" disabled={saving || (!dirty.current && !status.requiresBindingConfirmation && !requiresProfileConfirmation) || (!status.ready && !status.policy)} onClick={() => { void save(); }}>
         {t(saving ? messageKeys.catImagesSaving : messageKeys.catImagesSave)}</button>
       {status.jobs.length ? <ul>{status.jobs.slice(0, 5).map(job => <li key={job.id}>
         <span>{t(job.delivery?.abandonedAt ? job.delivery.status === 'uncertain' ? messageKeys.catImagesStoppedUnknown : messageKeys.catImagesSuppressed

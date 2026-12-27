@@ -388,6 +388,18 @@ for (const restriction of ['disabled', 'mode', 'expired', 'account', 'profile'])
   assert.equal(status.jobs.length, 0); assert.equal(status.budget.totalUsed, 0); assert.equal(f.posted(), 0);
 });
 
+test('a permission for a replaced profile revision stops until the owner saves the offered one', async t => {
+  const f = await fixture(t); await f.service.save('account-owner', f.catId, f.input);
+  const [profile] = capabilities.profiles;
+  f.runtimeClient.getImageCapabilities = async () => ({ ...capabilities, profiles: [{ ...profile, revision: 2,
+    agentConfigs: [{ ...profile.agentConfigs[0], id: 'grok-agent-2' }] }] });
+  assert.equal((await f.service.resolveTurn('source-chat', f.turn)).unavailable.code, 'image_profile_unavailable');
+  await assert.rejects(f.service.save('account-owner', f.catId, { ...f.input, revision: 1 }), /image_profile_unavailable/);
+  await f.service.save('account-owner', f.catId, { ...f.input, revision: 1, profileRevision: '2', agentConfigId: 'grok-agent-2' });
+  assert.equal((await f.service.resolveTurn('source-chat', f.turn)).unavailable, undefined);
+  assert.equal(f.posted(), 0);
+});
+
 for (const life of [
   { enabled: false },
   { enabled: true, sleepUntil: '2026-10-24T23:00:00Z' },

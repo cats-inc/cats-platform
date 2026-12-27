@@ -28,6 +28,7 @@ export const messageKeys = {
   catImagesLoading: "catImagesLoading",
   catImagesReadinessHint: "catImagesReadinessHint",
   catImagesBindingChanged: 'catImagesBindingChanged',
+  catImagesProfileChanged: 'catImagesProfileChanged',
   catImagesEnabled: "catImagesEnabled",
   catImagesManual: "catImagesManual",
   catImagesProactive: "catImagesProactive",
