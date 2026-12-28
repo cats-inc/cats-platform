@@ -2,6 +2,42 @@
 
 > Operator-facing behavior changes and migration notes for Cats Platform.
 
+## 2026-12-28 — Desktop 0.18.6 standard preview fixes sign-in after LAN pairing
+
+- After you enable mobile pairing on the local network, you can sign back in
+  when your Desktop session expires. Previously, Cats could reject its own
+  window before checking your password and report that sign-in was blocked.
+  You can keep pairing enabled and use your existing account.
+- When the server listens on all interfaces, the default browser origin now
+  uses the loopback address and port that Desktop and the CLI open. LAN
+  browser addresses still need explicit permission. If you set
+  `CATS_AUTH_ALLOWED_BROWSER_ORIGINS`, include the Desktop origin in that
+  list (normally `http://127.0.0.1:8181`). An existing override still applies.
+- Upgrading from 0.18.5 requires no profile or configuration migration.
+  The App SDK remains at 1.9.0.
+- **Source selection:** cats-runtime@070817d4d802d174424cd8e2d8531b4f0bcaa1b3; main@070817d4d802d174424cd8e2d8531b4f0bcaa1b3.
+- Platform main at selection is `092fc00f978d8379e6c608e649f045b2e44972bf`
+  including [#511](https://github.com/cats-inc/cats-platform/pull/511).
+  Runtime stays on the 0.7.0 source line. The [App lock](../config/desktop-apps.lock.json)
+  pins Usage 0.5.4 from cats-apps@714c3dc1a393b6e4488ec8c6de5e1df1831925e8.
+  The [preview plugin lock](../config/desktop-plugins.lock.json) pins Agency 0.1.0
+  and the [feature pack lock](../config/desktop-feature-packs.lock.json) pins
+  Linux dictation 0.1.0 for x64 and arm64. Producer main revisions at selection
+  are cats-apps@06270bd9cefc64f02c19fa56811c593cda2d1300
+  and cats-plugins@75ea323acf580c4bc6f5ef3d13e370964849a7f5.
+  The mobile lockfile SHA-256 is
+  `36929a0b320d783cd9a23e45d7ec4e3e6f698761895d6cb0a96aad16b3b6014e`.
+  The shared UI tarball SHA-256 is
+  `363e784f2d0571522006797b01772be55384ecec4ae0bccb254eabd7b6783501`.
+- The standard preview runs from `release/v0.18.6` after CI passes on the
+  frozen commit. Expected trust is signed and notarized on macOS, unsigned
+  on Windows because no certificate is available, and n/a on Linux.
+  Standard preview installations of 0.18.5 can self-update on macOS with
+  the same Developer ID team, on Windows without a publisher requirement
+  and on Linux through the matching architecture feed. The workflow checks
+  packaged startup, App activation, mobile pairing, source receipts and
+  update feeds. The `v0.18.6` GitHub Release and workflow run record the results.
+
 ## 2026-12-27 — Desktop 0.18.5 standard preview refreshes the model lists of eight CLIs
 
 - The model lists of eight CLIs match the versions checked on 2026-12-26:
