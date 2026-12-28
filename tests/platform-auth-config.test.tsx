@@ -55,6 +55,30 @@ test('loadConfig exposes default platform auth config and state paths', () => {
   );
 });
 
+test('wildcard listeners default to the matching loopback browser origin', () => {
+  for (const [host, browserHost] of [
+    ['0.0.0.0', '127.0.0.1'],
+    ['[::]', '[::1]'],
+    ['::', '[::1]'],
+  ]) {
+    const config = loadConfig(baseEnv({ CATS_HOST: host, CATS_PORT: '48181' }));
+    assert.equal(config.host, host);
+    assert.deepEqual(config.auth.allowedBrowserOrigins, [
+      `http://${browserHost}:48181`,
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ]);
+  }
+});
+
+test('an explicit origin list still replaces the defaults on a wildcard listener', () => {
+  const config = loadConfig(baseEnv({
+    CATS_HOST: '0.0.0.0',
+    CATS_AUTH_ALLOWED_BROWSER_ORIGINS: 'https://cats.example.test',
+  }));
+  assert.deepEqual(config.auth.allowedBrowserOrigins, ['https://cats.example.test']);
+});
+
 test('loadConfig parses platform auth env overrides', () => {
   const config = loadConfig(baseEnv({
     CATS_AUTH_ENABLED: 'false',

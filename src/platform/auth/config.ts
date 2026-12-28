@@ -1,3 +1,4 @@
+import { browserHostForBind } from '../../shared/browserHost.js';
 import {
   resolvePlatformAuthRecoveryTokenPathFromChatState,
   resolvePlatformAuthStatePathFromChatState,
@@ -147,7 +148,7 @@ function parseOriginList(raw: string | undefined): string[] | null {
 
 function defaultAllowedBrowserOrigins(host: string, port: number): string[] {
   return [...new Set([
-    normalizeOrigin(`http://${host}:${port}`),
+    normalizeOrigin(`http://${browserHostForBind(host)}:${port}`),
     'http://localhost:5173',
     'http://127.0.0.1:5173',
   ])];

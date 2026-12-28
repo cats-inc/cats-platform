@@ -356,6 +356,13 @@ Restart Cats after changing the bind host. Then open
 host, selected LAN IPv4 candidate, and a recovery action when the server is
 still loopback-only.
 
+With a wildcard bind, Desktop and the CLI open a loopback URL. The default
+browser sign-in list uses that URL and the configured port, for example
+`http://127.0.0.1:8181` for `0.0.0.0` or `http://[::1]:8181` for IPv6.
+Pairing does not add LAN browser addresses to the list. If you set
+`CATS_AUTH_ALLOWED_BROWSER_ORIGINS`, it replaces the defaults. Include the
+exact loopback origin to keep Desktop sign-in working after a session expires.
+
 Current implementation status:
 
 - `CATS_DESKTOP_MOBILE_PAIRING_ENABLED=true` exposes the gated

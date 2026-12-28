@@ -1,11 +1,10 @@
 import { spawn } from 'node:child_process';
 import { emitKeypressEvents, type Key } from 'node:readline';
 
+import { browserHostForBind } from './browserHost.js';
+
 export function browserUrl(host: string, port: number, path = '/'): string {
-  let hostname = host.replace(/^\[|\]$/g, '');
-  if (hostname === '0.0.0.0') hostname = '127.0.0.1';
-  if (hostname === '::') hostname = '::1';
-  return new URL(path, `http://${hostname.includes(':') ? `[${hostname}]` : hostname}:${port}`).href;
+  return new URL(path, `http://${browserHostForBind(host)}:${port}`).href;
 }
 
 export function browserCommand(url: string, platform = process.platform): [string, string[]] {
